@@ -2,7 +2,7 @@
 
 ## Selected method
 
-The MVP targets **traditional Hour Qi Men, Zhi Run (置閏), with Rotating Palace (轉盤) placement**. The engine calculates the Zhi Run Ju schedule. The chart generator will add the plate placements.
+The MVP targets **traditional Hour Qi Men, Zhi Run (置閏), with Rotating Palace (轉盤) placement**. The engine calculates the Zhi Run Ju schedule and the Earth Plate.
 
 | Choice | Governs | Working distinction |
 |---|---|---|
@@ -35,9 +35,13 @@ The library reports an angular accuracy target of approximately one arcminute. M
 
 The app compares term crossings using the named zone requested for the chart. The placement date follows the requested day-boundary convention. The preview uses civil midnight. The test dates use Hong Kong civil time for the book examples, which matches their printed solstice dates. The book excerpts do not establish which mode Joey Yap uses for an hour chart between 23:00 and midnight.
 
+## Implemented Earth Plate
+
+The engine places Wu (戊) in the Luo Shu palace matching the Ju. It places the remaining stems in order Ji, Geng, Xin, Ren, Gui, Ding, Bing and Yi. It advances through the palace numbers for Yang Dun and descends for Yin Dun, wrapping between 1 and 9. The center palace retains its own Earth stem. Tests compare all nine placements against worked Yang 5 and Yin 9 examples. [Worked Yang 5](https://qimena.com/en/wiki/qimen-calculation-rules/) · [Worked Yin 9](https://dougleschan.com/qi-men-dun-jia/plotting-hour-chart-step-by-step/).
+
 ## Placement sequence to validate for the MVP
 
-1. **Earth Plate and Xun Shou.** Place Wu (戊) in the Ju's palace, then Ji, Geng, Xin, Ren, Gui, Ding, Bing and Yi through Luo Shu numbers in ascending Yang or descending Yin order. The hour's sexagenary decade identifies one of six heads. Jia Zi hides under Wu, Jia Xu under Ji, Jia Shen under Geng, Jia Wu under Xin, Jia Chen under Ren and Jia Yin under Gui.
+1. **Xun Shou.** The hour's sexagenary decade identifies one of six heads. Jia Zi hides under Wu, Jia Xu under Ji, Jia Shen under Geng, Jia Wu under Xin, Jia Chen under Ren and Jia Yin under Gui.
 2. **Chief Star and Heaven Plate.** Use the Xun Shou's hidden-stem palace to identify the native chief star. Move the chief to the Earth Plate palace of the hour stem, substituting the Xun Shou's hidden stem for Jia. Rotate stars and associated Heaven stems around the outer ring. Verify how Tian Qin and the center stem travel and how to handle a center origin or destination.
 3. **Chief Door and Deities.** The Chief Door starts from the native door of the Xun Shou palace. Count the offset from the Xun head in Luo Shu order according to Dun, then rotate the door ring around the resulting anchor. Confirm the center substitution. The deity sequence starts at the placed chief star and runs in opposite directions for Yin and Yang. Confirm the deity identities for this lineage, including Gou Chen/Zhu Que versus Bai Hu/Xuan Wu.
 4. **Void, Horse and configurations.** Verify the two branches absent from the hour's Xun and the Yi Ma lookup by hour branch before projecting either onto palaces. Add relationship and configuration rules individually with cited fixtures.

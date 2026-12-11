@@ -6,8 +6,8 @@ Jaycee Qi Men is a standalone npm workspace. The traditional calculation engine 
 |---|---|---|
 | `packages/calendar` | Civil time resolution, Gregorian arithmetic, sexagenary cycle, solar terms | Day/hour pillars and 24 solar terms |
 | `packages/qimen-data` | Traditional entities and stable palace identities | Nine Luo Shu palaces and south-up grid order |
-| `packages/qimen-engine` | Versioned chart contracts and calculation strategies | Hour Zhi Run Ju schedule and chart contracts |
-| `apps/plotter` | React/Vite web client and input handling | Calendar and Ju preview |
+| `packages/qimen-engine` | Versioned chart contracts and calculation strategies | Hour Zhi Run Ju schedule and Earth Plate |
+| `apps/plotter` | React/Vite web client and input handling | Interactive south-up Earth Plate |
 | `tests` | Independent calendar comparisons and foundation tests | Vitest |
 
 During development, private workspaces expose their TypeScript entry points directly. Vite and Vitest resolve them through npm workspace links. TypeScript strict checking covers all workspaces. Package publication can add ESM JavaScript builds and declaration files when a distribution consumer needs them.
@@ -16,7 +16,7 @@ During development, private workspaces expose their TypeScript entry points dire
 
 1. The client supplies a local Gregorian date/time plus a named time zone, or a UTC instant plus the zone in which to calculate civil calendar values. The default comes from the user's browser as a named zone such as `Europe/Paris`. The calendar code receives that zone explicitly and resolves the effective UTC offset for the requested date.
 2. The calendar module resolves the input and returns the UTC instant, local clock, zone and offset. A day-boundary choice determines day and hour pillars.
-3. The engine's `calculateHourJu` combines computed crossings with the Zhi Run schedule. The method ID is `zhirun-rotating`. Chart type, method version and output schema version serve distinct purposes. Placement will build on this result.
+3. The engine's `calculateHourJu` combines computed crossings with the Zhi Run schedule. The method ID is `zhirun-rotating`. The engine's `calculateEarthPlate` uses that result to assign stems by stable palace ID. Chart type, method version and output schema version serve distinct purposes.
 4. The client assembles the view from the chart's stable palace IDs and reference data. In Zhi Run, the term assigned to the Ju schedule can differ from the active astronomical term. Both are represented in the contract.
 
 Public results contain plain objects, arrays, numbers and strings. They can be serialized directly to JSON. Time-zone data comes from the host's Intl implementation via the Temporal polyfill. Two environments with different IANA data versions may resolve historical or future offsets differently. Preserve the resolved instant, zone, offset and calendar convention with any saved chart. Pin a zone database or runtime when reproducing an archived calculation across environments becomes a requirement.

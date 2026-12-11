@@ -44,3 +44,16 @@ export const southUpPalaceRows = [
   ['east', 'center', 'west'],
   ['northeast', 'north', 'northwest'],
 ] as const satisfies readonly (readonly PalaceId[])[];
+
+export const heavenlyStemNames = {
+  jia: { chineseName: '甲', pinyin: 'Jiǎ' },
+  yi: { chineseName: '乙', pinyin: 'Yǐ' },
+  bing: { chineseName: '丙', pinyin: 'Bǐng' },
+  ding: { chineseName: '丁', pinyin: 'Dīng' },
+  wu: { chineseName: '戊', pinyin: 'Wù' },
+  ji: { chineseName: '己', pinyin: 'Jǐ' },
+  geng: { chineseName: '庚', pinyin: 'Gēng' },
+  xin: { chineseName: '辛', pinyin: 'Xīn' },
+  ren: { chineseName: '壬', pinyin: 'Rén' },
+  gui: { chineseName: '癸', pinyin: 'Guǐ' },
+} as const;

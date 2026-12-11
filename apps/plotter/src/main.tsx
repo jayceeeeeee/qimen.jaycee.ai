@@ -3,7 +3,8 @@ import type { FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { resolveCivilTime } from '@jaycee/calendar';
 import type { CivilTimeInput, Pillar } from '@jaycee/calendar';
-import { calculateHourJu } from '@jaycee/qimen-engine';
+import { calculateEarthPlate, calculateHourJu } from '@jaycee/qimen-engine';
+import { PalaceChart } from './palace-chart';
 import './style.css';
 
 function pillarLabel({ stem, branch }: Pillar) {
@@ -62,7 +63,7 @@ function CalendarPreview() {
       <section aria-live="polite">
         {error && <p role="alert">{error}</p>}
         {reading && (
-          <dl>
+          <dl className="chart-metadata">
             <div><dt>Ju</dt><dd>{reading.dun} {reading.ju}</dd></div>
             <div><dt>Yuan</dt><dd>{reading.yuan}{reading.juBasis.intercalated && ' · intercalated'}</dd></div>
             <div><dt>Scheduled term</dt><dd>{reading.juBasis.assignedTerm.id}</dd></div>
@@ -72,6 +73,7 @@ function CalendarPreview() {
           </dl>
         )}
       </section>
+      {reading && <PalaceChart earthPlate={calculateEarthPlate(reading)} />}
       <p className="conventions">Civil time · Midnight day boundary</p>
     </main>
   );

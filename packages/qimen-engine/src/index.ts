@@ -3,6 +3,8 @@ import type { LuoShuNumber, PalaceId } from '@jaycee/qimen-data';
 import type { defaultHourMethod } from './hour-ju';
 
 export { calculateHourJu, defaultHourMethod } from './hour-ju';
+export { calculateEarthPlate } from './earth-plate';
+export type { EarthPlate } from './earth-plate';
 export type HourMethod = typeof defaultHourMethod;
 export type Yuan = 'upper' | 'middle' | 'lower';
 export type Dun = 'yin' | 'yang';
