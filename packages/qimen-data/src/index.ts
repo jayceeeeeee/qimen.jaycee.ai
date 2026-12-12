@@ -1,4 +1,7 @@
 export type Element = 'water' | 'wood' | 'fire' | 'earth' | 'metal';
+export const elementNames = {
+  water: 'Water', wood: 'Wood', fire: 'Fire', earth: 'Earth', metal: 'Metal',
+} as const satisfies Record<Element, string>;
 export type LuoShuNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 export type Direction = 'N' | 'NE' | 'E' | 'SE' | 'S' | 'SW' | 'W' | 'NW' | 'center';
 export type TrigramId = 'kan' | 'kun' | 'zhen' | 'xun' | 'qian' | 'dui' | 'gen' | 'li';
@@ -46,17 +49,17 @@ export const southUpPalaceRows = [
 ] as const satisfies readonly (readonly PalaceId[])[];
 
 export const heavenlyStemNames = {
-  jia: { chineseName: '甲', pinyin: 'Jiǎ' },
-  yi: { chineseName: '乙', pinyin: 'Yǐ' },
-  bing: { chineseName: '丙', pinyin: 'Bǐng' },
-  ding: { chineseName: '丁', pinyin: 'Dīng' },
-  wu: { chineseName: '戊', pinyin: 'Wù' },
-  ji: { chineseName: '己', pinyin: 'Jǐ' },
-  geng: { chineseName: '庚', pinyin: 'Gēng' },
-  xin: { chineseName: '辛', pinyin: 'Xīn' },
-  ren: { chineseName: '壬', pinyin: 'Rén' },
-  gui: { chineseName: '癸', pinyin: 'Guǐ' },
-} as const;
+  jia: { chineseName: '甲', pinyin: 'Jiǎ', element: 'wood' },
+  yi: { chineseName: '乙', pinyin: 'Yǐ', element: 'wood' },
+  bing: { chineseName: '丙', pinyin: 'Bǐng', element: 'fire' },
+  ding: { chineseName: '丁', pinyin: 'Dīng', element: 'fire' },
+  wu: { chineseName: '戊', pinyin: 'Wù', element: 'earth' },
+  ji: { chineseName: '己', pinyin: 'Jǐ', element: 'earth' },
+  geng: { chineseName: '庚', pinyin: 'Gēng', element: 'metal' },
+  xin: { chineseName: '辛', pinyin: 'Xīn', element: 'metal' },
+  ren: { chineseName: '壬', pinyin: 'Rén', element: 'water' },
+  gui: { chineseName: '癸', pinyin: 'Guǐ', element: 'water' },
+} as const satisfies Record<string, { chineseName: string; pinyin: string; element: Element }>;
 
 export const stars = {
   'tian-peng': { chineseName: '天蓬', englishName: 'Grass', pinyin: 'Tiān Péng', homePalaceId: 'north' },

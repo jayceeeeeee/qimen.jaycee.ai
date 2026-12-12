@@ -77,8 +77,8 @@ button { background: #234c3a; color: white; cursor: pointer; }
 }
 
 .pillar-name { font-size: .78rem; font-weight: 600; }
-.pillar-animal { color: #4a6054; font-size: .72rem; }
-.pillar-animal::before { content: "·"; padding-right: .3rem; }
+.pillar-translation { color: #4a6054; font-size: .72rem; }
+.pillar-translation::before { content: "·"; padding-right: .3rem; }
 .chart-metadata {
   display: flex;
   flex-wrap: wrap;
@@ -246,6 +246,8 @@ dd { margin: .35rem 0 0; overflow-wrap: anywhere; }
 .palace-detail-wide { grid-column: 1 / -1; }
 
 @media (max-width: 42rem) {
+  .pillar-translation { flex-basis: 100%; }
+  .pillar-translation::before { content: none; }
   .chart-layout { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
   .palace-details { margin-top: 0; }
 }

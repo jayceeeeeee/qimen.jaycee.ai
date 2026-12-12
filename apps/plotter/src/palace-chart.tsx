@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { deities, doors, heavenlyStemNames, palaces, southUpPalaceRows, stars } from '@jaycee/qimen-data';
+import { deities, doors, elementNames, heavenlyStemNames, palaces, southUpPalaceRows, stars } from '@jaycee/qimen-data';
 import type { PalaceId } from '@jaycee/qimen-data';
 import type { DeityPlate, DoorPlate, EarthPlate, HeavenPlate, PlateStem } from '@jaycee/qimen-engine';
 
@@ -32,6 +32,11 @@ function PalaceSymbol({ glyph, label }: { readonly glyph: string; readonly label
   );
 }
 
+function StemDetail({ id }: { readonly id: PlateStem }) {
+  const { chineseName, pinyin, element } = heavenlyStemNames[id];
+  return <><span lang="zh-Hant">{chineseName}</span> {pinyin} · {elementNames[element]}</>;
+}
+
 export function PalaceChart({ earthPlate, heavenPlate, doorPlate, deityPlate }: {
   readonly earthPlate: EarthPlate;
   readonly heavenPlate: HeavenPlate;
@@ -42,7 +47,6 @@ export function PalaceChart({ earthPlate, heavenPlate, doorPlate, deityPlate }: 
   const detailsId = useId();
   const [selectedId, select] = useState<PalaceId>('center');
   const selected = southUpPalaces.find(({ id }) => id === selectedId)!;
-  const selectedStem = heavenlyStemNames[earthPlate[selectedId]];
   const selectedHeaven = heavenPlate.palaces[selectedId];
   const selectedDoorId = doorPlate.palaces[selectedId];
   const selectedDeityId = deityPlate[selectedId];
@@ -120,9 +124,9 @@ export function PalaceChart({ earthPlate, heavenPlate, doorPlate, deityPlate }: 
           <h3>{selected.englishName} <span lang="zh-Hant">{selected.chineseName}</span></h3>
           <dl>
             <div><dt>Luo Shu</dt><dd>{selected.luoShuNumber}</dd></div>
-            <div><dt>Element</dt><dd>{selected.element}</dd></div>
+            <div><dt>Palace element</dt><dd>{elementNames[selected.element]}</dd></div>
             {selected.trigram && <div><dt>Trigram</dt><dd>{selected.pinyin}</dd></div>}
-            <div><dt>Earth stem</dt><dd><span lang="zh-Hant">{selectedStem.chineseName}</span> {selectedStem.pinyin}</dd></div>
+            <div><dt>Earth stem</dt><dd><StemDetail id={earthPlate[selectedId]} /></dd></div>
             <div className="palace-detail-wide">
               <dt>{selectedId === 'center'
                 ? 'Center stem on the Heaven plate'
@@ -130,7 +134,7 @@ export function PalaceChart({ earthPlate, heavenPlate, doorPlate, deityPlate }: 
               {selectedHeaven.heavenStems.length
                 ? selectedHeaven.heavenStems.map((id) => (
                   <dd key={id}>
-                    <span lang="zh-Hant">{heavenlyStemNames[id].chineseName}</span> {heavenlyStemNames[id].pinyin}
+                    <StemDetail id={id} />
                     {id === earthPlate.center && ' · From Center 5'}
                   </dd>
                 ))

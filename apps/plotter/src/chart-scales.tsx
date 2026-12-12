@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import type { EarthlyBranch, Pillar } from '@jaycee/calendar';
-import { heavenlyStemNames } from '@jaycee/qimen-data';
+import { elementNames, heavenlyStemNames } from '@jaycee/qimen-data';
 
 const pillarsOrder = [
   { id: 'year', label: 'Year', chinese: '年' },
@@ -54,7 +54,7 @@ export function FourPillars({ pillars, active }: { readonly pillars: Pillars; re
               <dd>
                 <span className="pillar-glyphs" lang="zh-Hant">{stem.chineseName}{branch.chinese}</span>
                 <span className="pillar-name">{pinyin}</span>
-                <span className="pillar-animal">{branch.animal}</span>
+                <span className="pillar-translation">{elementNames[stem.element]} {branch.animal}</span>
               </dd>
             </div>
           );

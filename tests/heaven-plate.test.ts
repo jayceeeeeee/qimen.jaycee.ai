@@ -173,6 +173,7 @@ it('matches the supplied December 12, 2026 07:32 UTC+1 chart across all nine pal
   expect(html).toContain('Door Scenery. Deity Nine Heaven.');
   expect(html).toContain('Star Assistant.');
   expect(html).toContain('Stars Grain, Bird.');
+  expect(html).toContain('<dt>Earth stem</dt><dd><span lang="zh-Hant">癸</span> Guǐ · Water');
 
   const metadata = renderToStaticMarkup(createElement(ChartMetadata, { reading }));
   expect(metadata).toContain('陰遁一局</span><span>Yin Dun 1');
@@ -183,10 +184,12 @@ it('matches the supplied December 12, 2026 07:32 UTC+1 chart across all nine pal
   const pillars = { ...calculateYearMonthPillars(civilTime.instant), day, hour };
   const pillarCards = renderToStaticMarkup(createElement(FourPillars, { pillars, active: 'hour' }));
   expect(pillarCards).toContain('丙午</span><span class="pillar-name">Bing Wu');
+  expect(pillarCards).toContain('Bing Wu</span><span class="pillar-translation">Fire Horse');
   expect(pillarCards).toContain('庚子</span><span class="pillar-name">Geng Zi');
   expect(pillarCards).toContain('庚申</span><span class="pillar-name">Geng Shen');
   expect(pillarCards).toContain('data-active="true"><dt>Hour</dt>');
   expect(pillarCards).toContain('庚辰</span><span class="pillar-name">Geng Chen');
+  expect(pillarCards).toContain('Geng Chen</span><span class="pillar-translation">Metal Dragon');
 });
 
 it('matches the published Joey Yap Yang 6 Gui Wei board for doors and deities', () => {
