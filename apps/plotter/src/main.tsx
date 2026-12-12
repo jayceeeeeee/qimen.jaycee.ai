@@ -1,15 +1,11 @@
 import { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
-import { calculateDayHourPillars, calculateYearMonthPillars, resolveCivilTime } from '@jaycee/calendar';
-import {
-  calculateDeityPlate, calculateDoorPlate, calculateEarthPlate, calculateHeavenPlate,
-  calculateHourJu, defaultHourMethod,
-} from '@jaycee/qimen-engine';
-import type { QiMenInput } from '@jaycee/qimen-engine';
+import { resolveCivilTime } from '@jaycee/calendar';
+import { calculateRotatingChart, defaultHourMethod } from '@jaycee/qimen-engine';
+import type { ChartType, QiMenInput } from '@jaycee/qimen-engine';
 import { ChartMetadata } from './chart-metadata';
 import { ChartTypePicker, FourPillars } from './chart-scales';
-import type { ChartScale } from './chart-scales';
 import { PalaceChart } from './palace-chart';
 import { timeZoneGroups } from './time-zone-options';
 import './style.css';
@@ -21,7 +17,7 @@ function currentTimeInZone(timeZone: string) {
 }
 
 function CalendarPreview() {
-  const [chartScale, setChartScale] = useState<ChartScale>('hour');
+  const [chartScale, setChartScale] = useState<ChartType>('hour');
   const [initialTime] = useState(() => currentTimeInZone(Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'));
   const [submitted, submitChart] = useState<Required<Pick<QiMenInput, 'time' | 'method'>>>({
     time: { instant: initialTime.instant, timeZone: initialTime.timeZone },
@@ -34,23 +30,14 @@ function CalendarPreview() {
     [dateTimeDraft, initialTime],
   );
   const { method } = submitted;
-  const { reading, pillars, error } = useMemo(() => {
+  const { reading, error } = useMemo(() => {
     try {
-      const hourJu = chartScale === 'hour' ? calculateHourJu({
-        chartType: 'hour',
+      const reading = calculateRotatingChart({
+        chartType: chartScale,
         ...submitted,
         calendar: { clock: 'civil', dayBoundary: 'midnight' },
-      }) : undefined;
-      const calendar = hourJu?.calendar ?? calculateDayHourPillars(submitted.time, 'midnight');
-      const pillars = { ...calculateYearMonthPillars(calendar.civilTime.instant), day: calendar.day, hour: calendar.hour };
-      if (!hourJu) return { pillars };
-
-      const earthPlate = calculateEarthPlate(hourJu);
-      const { dun, calendar: { hour } } = hourJu;
-      const heavenPlate = calculateHeavenPlate(earthPlate, hour);
-      const doorPlate = calculateDoorPlate(dun, hour, heavenPlate);
-      const deityPlate = calculateDeityPlate(dun, heavenPlate.chiefStar.palaceId);
-      return { pillars, reading: { ...hourJu, earthPlate, heavenPlate, doorPlate, deityPlate } };
+      });
+      return { reading };
     } catch (reason) {
       return { error: reason instanceof Error ? reason.message : String(reason) };
     }
@@ -77,7 +64,7 @@ function CalendarPreview() {
         <h1>Jaycee Qi Men</h1>
         <p>{chartScale === 'hour'
           ? `Rotating plate · ${method === defaultHourMethod ? 'Zhi Run' : 'Chai Bu'}`
-          : 'Qi Men Dun Jia'}</p>
+          : 'Rotating plate · San Yuan'}</p>
       </header>
       <ChartTypePicker active={chartScale} select={setChartScale} />
       <form className="chart-controls" onSubmit={update}>
@@ -120,12 +107,11 @@ function CalendarPreview() {
       </form>
       <section aria-live="polite">
         {error && <p role="alert">{error}</p>}
-        {pillars && <FourPillars pillars={pillars} active={chartScale} />}
-        {reading && <ChartMetadata reading={reading} />}
-        {pillars && chartScale !== 'hour' && (
-          <div className="chart-unavailable">
-            <p>The {chartScale} chart calculation is coming soon.</p>
-          </div>
+        {reading && (
+          <>
+            <FourPillars pillars={reading.pillars} active={chartScale} />
+            <ChartMetadata reading={reading.structure} />
+          </>
         )}
       </section>
       {reading && (
@@ -134,6 +120,7 @@ function CalendarPreview() {
           heavenPlate={reading.heavenPlate}
           doorPlate={reading.doorPlate}
           deityPlate={reading.deityPlate}
+          periodLuckPlate={reading.periodLuckPlate}
         />
       )}
     </main>

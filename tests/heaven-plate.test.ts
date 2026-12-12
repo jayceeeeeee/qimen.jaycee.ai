@@ -4,7 +4,7 @@ import { expect, it } from 'vitest';
 import { calculateYearMonthPillars, sexagenaryPillar } from '@jaycee/calendar';
 import { palaces } from '@jaycee/qimen-data';
 import {
-  calculateDeityPlate, calculateDoorPlate, calculateEarthPlate, calculateHeavenPlate, calculateHourJu,
+  calculateDeityPlate, calculateDoorPlate, calculateEarthPlate, calculateHeavenPlate, calculateHourJu, calculatePeriodLuckPlate,
 } from '@jaycee/qimen-engine';
 import type { Dun, EarthPlate, HeavenPlate } from '@jaycee/qimen-engine';
 import type { Pillar } from '@jaycee/calendar';
@@ -19,6 +19,7 @@ function renderChart({ earthPlate, heavenPlate, dun, hour }: {
     earthPlate, heavenPlate,
     doorPlate: calculateDoorPlate(dun, hour, heavenPlate),
     deityPlate: calculateDeityPlate(dun, heavenPlate.chiefStar.palaceId),
+    periodLuckPlate: calculatePeriodLuckPlate(palaces.find(({ id }) => earthPlate[id] === 'wu')!.luoShuNumber),
   }));
 }
 

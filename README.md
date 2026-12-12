@@ -1,6 +1,6 @@
 # Jaycee Qi Men Engine & Plotter
 
-A TypeScript workspace for a traditional Hour Qi Men engine and its first web client. It includes calendar utilities, Ju scheduling, and an interactive chart of the Heaven and Earth plates, doors and deities.
+A TypeScript workspace for a rotating-palace Qi Men engine and web client. It includes calendar utilities, Ju scheduling, and interactive Hour, Day, Month and Year charts.
 
 ## Run locally
 
@@ -17,7 +17,7 @@ The development server prints the local URL. Vite builds the production site in 
 
 The time-zone menu starts at UTC and groups cities by the offset for the entered local date and time. **Now** calculates the chart for the current instant in the selected zone. The chart uses Zhi Run by default and recalculates immediately when **Use Zhi Run** changes.
 
-The chart selector opens on **Hour** at the current time. All four views show the four pillars. The Year, Month and Day views indicate that their Qi Men calculations are pending.
+The chart selector opens on **Hour** at the current time. Each view highlights its corresponding pillar and plots the nine palaces. Day uses the selected local date, Month changes at the solar month's sectional term, and Year changes at Lichun. Select a palace to see its fixed Jaycee Sephirah and its Period Luck number (元星).
 
 To serve an existing production build locally, run `npm run preview` from `apps/plotter` and open the URL Vite prints.
 If Live Server serves the repository root on port 5500, run `npm run build` from the root and open `http://localhost:5500/apps/plotter/dist/index.html`.

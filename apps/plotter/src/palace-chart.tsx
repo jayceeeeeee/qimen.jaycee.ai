@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import { deities, doors, elementNames, heavenlyStemNames, palaces, southUpPalaceRows, stars } from '@jaycee/qimen-data';
 import type { PalaceId } from '@jaycee/qimen-data';
-import type { DeityPlate, DoorPlate, EarthPlate, HeavenPlate, PlateStem } from '@jaycee/qimen-engine';
+import type { DeityPlate, DoorPlate, EarthPlate, HeavenPlate, PeriodLuckPlate, PlateStem } from '@jaycee/qimen-engine';
 
 const southUpPalaces = southUpPalaceRows.flat().map(
   (id) => palaces.find((palace) => palace.id === id)!,
@@ -37,11 +37,12 @@ function StemDetail({ id }: { readonly id: PlateStem }) {
   return <><span lang="zh-Hant">{chineseName}</span> {pinyin} · {elementNames[element]}</>;
 }
 
-export function PalaceChart({ earthPlate, heavenPlate, doorPlate, deityPlate }: {
+export function PalaceChart({ earthPlate, heavenPlate, doorPlate, deityPlate, periodLuckPlate }: {
   readonly earthPlate: EarthPlate;
   readonly heavenPlate: HeavenPlate;
   readonly doorPlate: DoorPlate;
   readonly deityPlate: DeityPlate;
+  readonly periodLuckPlate: PeriodLuckPlate;
 }) {
   const headingId = useId();
   const detailsId = useId();
@@ -73,6 +74,7 @@ export function PalaceChart({ earthPlate, heavenPlate, doorPlate, deityPlate }: 
               const deityId = deityPlate[palace.id];
               const door = doorId && doors[doorId];
               const deity = deityId && deities[deityId];
+              const periodLuck = palace.id === 'center' ? undefined : periodLuckPlate[palace.id];
               return (
                 <button
                   type="button"
@@ -80,7 +82,7 @@ export function PalaceChart({ earthPlate, heavenPlate, doorPlate, deityPlate }: 
                   data-element={palace.element}
                   data-palace={palace.id}
                   key={palace.id}
-                  aria-label={`Palace ${palace.luoShuNumber}, ${palace.englishName}. Heaven ${heavenNames || 'lodged with Grain'}${isCenterHost ? ', includes the stem from Center 5' : ''}. Earth ${stem.pinyin}.${starNames ? ` ${starLabel} ${starNames}.` : ''}${door ? ` Door ${door.englishName}.` : ''}${deity ? ` Deity ${deity.englishName}.` : ''}`}
+                  aria-label={`Palace ${palace.luoShuNumber}, ${palace.englishName}. Heaven ${heavenNames || 'lodged with Grain'}${isCenterHost ? ', includes the stem from Center 5' : ''}. Earth ${stem.pinyin}.${starNames ? ` ${starLabel} ${starNames}.` : ''}${door ? ` Door ${door.englishName}.` : ''}${deity ? ` Deity ${deity.englishName}.` : ''}${periodLuck ? ` Period Luck ${periodLuck}.` : ''}`}
                   aria-pressed={selectedId === palace.id}
                   aria-controls={detailsId}
                   onClick={() => select(palace.id)}
@@ -114,6 +116,7 @@ export function PalaceChart({ earthPlate, heavenPlate, doorPlate, deityPlate }: 
                       <PalaceSymbol glyph={door.chineseName.slice(0, 1)} label={door.englishName} />
                     </span>
                   )}
+                  {periodLuck && <span className="palace-period-luck" title="Period Luck Plate 元星">{periodLuck}</span>}
                 </button>
               );
             })}
@@ -126,6 +129,8 @@ export function PalaceChart({ earthPlate, heavenPlate, doorPlate, deityPlate }: 
             <div><dt>Luo Shu</dt><dd>{selected.luoShuNumber}</dd></div>
             <div><dt>Palace element</dt><dd>{elementNames[selected.element]}</dd></div>
             {selected.trigram && <div><dt>Trigram</dt><dd>{selected.pinyin}</dd></div>}
+            <div><dt>Sephirah</dt><dd>{selected.sephirah}</dd></div>
+            <div><dt>Period Luck Plate <span lang="zh-Hant">元星</span></dt><dd>{periodLuckPlate[selectedId]}</dd></div>
             <div><dt>Earth stem</dt><dd><StemDetail id={earthPlate[selectedId]} /></dd></div>
             <div className="palace-detail-wide">
               <dt>{selectedId === 'center'

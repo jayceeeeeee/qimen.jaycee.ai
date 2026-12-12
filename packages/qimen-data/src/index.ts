@@ -6,6 +6,7 @@ export type LuoShuNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 export type Direction = 'N' | 'NE' | 'E' | 'SE' | 'S' | 'SW' | 'W' | 'NW' | 'center';
 export type TrigramId = 'kan' | 'kun' | 'zhen' | 'xun' | 'qian' | 'dui' | 'gen' | 'li';
 export type PalaceId = 'north' | 'southwest' | 'east' | 'southeast' | 'center' | 'northwest' | 'west' | 'northeast' | 'south';
+export type Sephirah = 'Hod' | 'Chesed' | 'Binah' | 'Kether' | 'Geburah' | 'Yesod' | 'Netzach' | 'Tiferet' | 'Chokmah';
 
 export interface TraditionalEntity {
   readonly id: string;
@@ -23,6 +24,7 @@ export interface Palace extends TraditionalEntity {
   readonly luoShuNumber: LuoShuNumber;
   readonly direction: Direction;
   readonly trigram: TrigramId | null;
+  readonly sephirah: Sephirah;
 }
 
 const sourceUrls = [
@@ -30,16 +32,17 @@ const sourceUrls = [
   'https://joeyyap.com/dlll209/FSA2024%20VIRTUAL%20ENCORE%20notes.pdf#page=3',
 ] as const;
 
+// In the Jaycee framework Malkuth is the whole matrix and Da'at is outside it.
 export const palaces = [
-  { id: 'north', luoShuNumber: 1, direction: 'N', trigram: 'kan', element: 'water', chineseName: '坎', pinyin: 'Kǎn', englishName: 'North', sourceUrls },
-  { id: 'southwest', luoShuNumber: 2, direction: 'SW', trigram: 'kun', element: 'earth', chineseName: '坤', pinyin: 'Kūn', englishName: 'Southwest', sourceUrls },
-  { id: 'east', luoShuNumber: 3, direction: 'E', trigram: 'zhen', element: 'wood', chineseName: '震', pinyin: 'Zhèn', englishName: 'East', sourceUrls },
-  { id: 'southeast', luoShuNumber: 4, direction: 'SE', trigram: 'xun', element: 'wood', chineseName: '巽', pinyin: 'Xùn', englishName: 'Southeast', sourceUrls },
-  { id: 'center', luoShuNumber: 5, direction: 'center', trigram: null, element: 'earth', chineseName: '中', pinyin: 'Zhōng', englishName: 'Center', sourceUrls },
-  { id: 'northwest', luoShuNumber: 6, direction: 'NW', trigram: 'qian', element: 'metal', chineseName: '乾', pinyin: 'Qián', englishName: 'Northwest', sourceUrls },
-  { id: 'west', luoShuNumber: 7, direction: 'W', trigram: 'dui', element: 'metal', chineseName: '兌', pinyin: 'Duì', englishName: 'West', sourceUrls },
-  { id: 'northeast', luoShuNumber: 8, direction: 'NE', trigram: 'gen', element: 'earth', chineseName: '艮', pinyin: 'Gèn', englishName: 'Northeast', sourceUrls },
-  { id: 'south', luoShuNumber: 9, direction: 'S', trigram: 'li', element: 'fire', chineseName: '離', pinyin: 'Lí', englishName: 'South', sourceUrls },
+  { id: 'north', luoShuNumber: 1, direction: 'N', trigram: 'kan', element: 'water', chineseName: '坎', pinyin: 'Kǎn', englishName: 'North', sephirah: 'Hod', sourceUrls },
+  { id: 'southwest', luoShuNumber: 2, direction: 'SW', trigram: 'kun', element: 'earth', chineseName: '坤', pinyin: 'Kūn', englishName: 'Southwest', sephirah: 'Chesed', sourceUrls },
+  { id: 'east', luoShuNumber: 3, direction: 'E', trigram: 'zhen', element: 'wood', chineseName: '震', pinyin: 'Zhèn', englishName: 'East', sephirah: 'Binah', sourceUrls },
+  { id: 'southeast', luoShuNumber: 4, direction: 'SE', trigram: 'xun', element: 'wood', chineseName: '巽', pinyin: 'Xùn', englishName: 'Southeast', sephirah: 'Kether', sourceUrls },
+  { id: 'center', luoShuNumber: 5, direction: 'center', trigram: null, element: 'earth', chineseName: '中', pinyin: 'Zhōng', englishName: 'Center', sephirah: 'Geburah', sourceUrls },
+  { id: 'northwest', luoShuNumber: 6, direction: 'NW', trigram: 'qian', element: 'metal', chineseName: '乾', pinyin: 'Qián', englishName: 'Northwest', sephirah: 'Yesod', sourceUrls },
+  { id: 'west', luoShuNumber: 7, direction: 'W', trigram: 'dui', element: 'metal', chineseName: '兌', pinyin: 'Duì', englishName: 'West', sephirah: 'Netzach', sourceUrls },
+  { id: 'northeast', luoShuNumber: 8, direction: 'NE', trigram: 'gen', element: 'earth', chineseName: '艮', pinyin: 'Gèn', englishName: 'Northeast', sephirah: 'Tiferet', sourceUrls },
+  { id: 'south', luoShuNumber: 9, direction: 'S', trigram: 'li', element: 'fire', chineseName: '離', pinyin: 'Lí', englishName: 'South', sephirah: 'Chokmah', sourceUrls },
 ] as const satisfies readonly Palace[];
 
 export const southUpPalaceRows = [

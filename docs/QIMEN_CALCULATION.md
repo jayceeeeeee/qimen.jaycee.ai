@@ -40,6 +40,16 @@ The app compares term crossings using the named zone requested for the chart. Th
 
 The astronomical crossing selects the term. The day's Fu Tou selects the Yuan, using the same four Upper Yuan starts and three successive five-day groups. The term's longitude determines Dun and the term/Yuan table gives its Ju. Chai Bu has no intercalated block. The test for February 6, 2027 at 10:00 in Shanghai reproduces the published Lichun middle-Yuan Yang 5 configuration. A separate test checks both sides of the December 2027 crossing. [Rule and worked example](https://qimena.com/en/wiki/qimen-calculation-rules/).
 
+## Day, Month and Year
+
+The rotating plate uses the pillar for the selected chart type. The Ju is calculated separately for each scale.
+
+- **Day.** The chosen local civil date determines the day pillar. From Dongzhi, Yushui and Guyu the Jia Zi base is Yang 1, 7 and 4 respectively. From Xiazhi, Chushu and Shuangjiang it is Yin 9, 3 and 6. Each block starts on the local calendar date of the term. Add the day's zero-based sexagenary index in Yang and subtract it in Yin, wrapping from 1 to 9. The 7 and 13 December 2026 and 7 February 2027 chart fixtures check the resulting Ju and Chief Star. [Day chart references](https://joeyyap.com/dlll341/QiMen_Resource_Charts_NOV-DEC.pdf#page=6)
+- **Month.** The solar month's sectional crossing selects the month pillar. The most recent Jia or Ji year begins a five-year group. Head branches Zi, Mao, Wu and You give Yin 1. Yin, Si, Shen and Hai give Yin 4. Chou, Chen, Wei and Xu give Yin 7. The 5 February 2012 example checks the Ju and the Chief placements. [Joey Yap's Month Charts](https://imp.dayawisesa.com/wp-content/uploads/2023/07/Qi-Men-Dun-Jia-Month-Charts-Joey-Yap.pdf#page=18)
+- **Year.** The Lichun crossing selects the year pillar. The year chart uses traditional San Yuan Yin 1, 4 or 7 for the three 60-year cycles beginning in 1864, 1924 and 1984 respectively. The 180-year cycle repeats. [Traditional year rule and worked example](https://calcumancy.com/en/divination/qi-men-dun-jia/#day-month-and-year-charts)
+
+The Period Luck Plate (元星) is a separate numerical layer. It places the Ju in the center and advances in fixed Luo Shu number order for either Dun. The Sephirah shown in Palace Details is fixed Jaycee palace metadata.
+
 ## Implemented Earth Plate
 
 The engine places Wu (戊) in the Luo Shu palace matching the Ju. It places the remaining stems in order Ji, Geng, Xin, Ren, Gui, Ding, Bing and Yi. It advances through the palace numbers for Yang Dun and descends for Yin Dun, wrapping between 1 and 9. The center palace retains its own Earth stem. Tests compare all nine placements against worked Yang 5 and Yin 9 examples. [Worked Yang 5](https://qimena.com/en/wiki/qimen-calculation-rules/) · [Worked Yin 9](https://dougleschan.com/qi-men-dun-jia/plotting-hour-chart-step-by-step/).

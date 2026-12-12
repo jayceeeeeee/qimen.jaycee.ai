@@ -2,13 +2,18 @@ import { parseUtcInstant } from './civil-time';
 import { sexagenaryPillar } from './sexagenary';
 import type { Pillar } from './sexagenary';
 import { activeSolarTerm, solarTermsForYear } from './solar-terms';
+import type { SolarTerm } from './solar-terms';
 
 export interface YearMonthPillars {
   readonly year: Pillar;
   readonly month: Pillar;
 }
 
-export function calculateYearMonthPillars(utcInstant: string): YearMonthPillars {
+export interface SolarPillars extends YearMonthPillars {
+  readonly solarYear: number;
+}
+
+export function calculateSolarPillars(utcInstant: string): SolarPillars {
   const timestamp = parseUtcInstant(utcInstant).epochMilliseconds;
   const utcYear = new Date(timestamp).getUTCFullYear();
   const terms = solarTermsForYear(utcYear);
@@ -24,5 +29,25 @@ export function calculateYearMonthPillars(utcInstant: string): YearMonthPillars 
   // Five Tigers. Jia/Ji start with Bing Yin, then the starting pair advances by 12.
   const firstMonth = 2 + (year.cycleIndex % 5) * 12;
 
-  return { year, month: sexagenaryPillar(firstMonth + monthFromYin) };
+  return { solarYear, year, month: sexagenaryPillar(firstMonth + monthFromYin) };
+}
+
+export function calculateYearMonthPillars(utcInstant: string): YearMonthPillars {
+  const { year, month } = calculateSolarPillars(utcInstant);
+  return { year, month };
+}
+
+/** Returns the astronomical bounds of the active solar year or month in UTC. */
+export function solarPillarInterval(utcInstant: string, scale: 'month' | 'year') {
+  const timestamp = parseUtcInstant(utcInstant).epochMilliseconds;
+  const utcYear = new Date(timestamp).getUTCFullYear();
+  const isBoundary = ({ id, longitudeDegrees }: SolarTerm) =>
+    scale === 'year' ? id === 'lichun' : longitudeDegrees % 30 === 15;
+  const boundaries = solarTermsForYear(utcYear).filter(isBoundary);
+  const end = boundaries.find(({ instant }) => Date.parse(instant) > timestamp)
+    ?? solarTermsForYear(utcYear + 1).find(isBoundary);
+  const start = boundaries.reverse().find(({ instant }) => Date.parse(instant) <= timestamp)
+    ?? [...solarTermsForYear(utcYear - 1)].reverse().find(isBoundary);
+  if (!start || !end) throw new Error('The active solar period could not be found.');
+  return { start: start.instant, end: end.instant };
 }

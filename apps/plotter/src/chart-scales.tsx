@@ -1,6 +1,7 @@
 import { useId } from 'react';
-import type { EarthlyBranch, Pillar } from '@jaycee/calendar';
+import type { EarthlyBranch } from '@jaycee/calendar';
 import { elementNames, heavenlyStemNames } from '@jaycee/qimen-data';
+import type { ChartType, FourPillars as Pillars } from '@jaycee/qimen-engine';
 
 const pillarsOrder = [
   { id: 'year', label: 'Year', chinese: '年' },
@@ -9,8 +10,6 @@ const pillarsOrder = [
   { id: 'hour', label: 'Hour', chinese: '時' },
 ] as const;
 const chartOrder = [...pillarsOrder].reverse();
-export type ChartScale = typeof pillarsOrder[number]['id'];
-export type Pillars = Readonly<Record<ChartScale, Pillar>>;
 
 const branches = {
   zi: { chinese: '子', animal: 'Rat' }, chou: { chinese: '丑', animal: 'Ox' },
@@ -22,8 +21,8 @@ const branches = {
 } as const satisfies Record<EarthlyBranch, { chinese: string; animal: string }>;
 
 export function ChartTypePicker({ active, select }: {
-  readonly active: ChartScale;
-  readonly select: (id: ChartScale) => void;
+  readonly active: ChartType;
+  readonly select: (id: ChartType) => void;
 }) {
   return (
     <div className="chart-type-picker" role="group" aria-label="Chart type">
@@ -37,7 +36,7 @@ export function ChartTypePicker({ active, select }: {
   );
 }
 
-export function FourPillars({ pillars, active }: { readonly pillars: Pillars; readonly active: ChartScale }) {
+export function FourPillars({ pillars, active }: { readonly pillars: Pillars; readonly active: ChartType }) {
   const headingId = useId();
   return (
     <section className="four-pillars" aria-labelledby={headingId}>

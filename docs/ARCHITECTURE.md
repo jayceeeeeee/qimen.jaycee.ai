@@ -16,8 +16,8 @@ During development, private workspaces expose their TypeScript entry points dire
 
 1. The client supplies a local Gregorian date/time plus a named time zone, or a UTC instant plus the zone in which to calculate civil calendar values. The default comes from the user's browser as a named zone such as `Europe/Paris`. The calendar code receives that zone explicitly and resolves the effective UTC offset for the requested date.
 2. The calendar module resolves the input and returns the UTC instant, local clock, zone and offset. Civil time and the day-boundary convention determine the day and hour pillars. Astronomical solar-term crossings determine the year and month pillars.
-3. The engine's `calculateHourJu` applies the Zhi Run schedule by default (`zhirun-rotating`) and also accepts `chaibu-rotating`. The Earth Plate assigns stems by stable palace ID. The Heaven Plate rotates these stems with their native stars using the hour pillar. The door and deity plates use the calculated chief placements. Chart type, method version and output schema version serve distinct purposes.
-4. The client assembles the view from the chart's stable palace IDs and reference data. In Zhi Run, the term assigned to the Ju schedule can differ from the active astronomical term. Both are represented in the contract.
+3. The engine's `calculateRotatingChart` selects the Ju rules and pillar for the chart type. Hour uses Zhi Run by default and offers Chai Bu. The Earth Plate assigns stems by stable palace ID. The Heaven Plate rotates these stems with their native stars using the selected pillar. The door and deity plates use the calculated chief placements. The Period Luck Plate uses the Ju and fixed Luo Shu numbers.
+4. The client assembles the view from the chart's stable palace IDs and reference data, including the fixed Sephirah for each palace. In Zhi Run, the term assigned to the Ju schedule can differ from the active astronomical term. The chart data includes both.
 
 Public results contain plain objects, arrays, numbers and strings. They can be serialized directly to JSON. Time-zone data comes from the host's Intl implementation via the Temporal polyfill. Two environments with different IANA data versions may resolve historical or future offsets differently. Preserve the resolved instant, zone, offset and calendar convention with any saved chart. Pin a zone database or runtime when reproducing an archived calculation across environments becomes a requirement.
 
@@ -25,7 +25,6 @@ Public results contain plain objects, arrays, numbers and strings. They can be s
 
 - Add each calculation method or time scale under a distinct strategy. Validate it through the same public chart entry point. Hour, day, month, year and custom cycles each need their own rules and fixtures.
 - Extract reusable chart components into `qimen-ui` when the validated plotter exists. Supply optional display layers as client-side data and configuration.
-- Put Jaycee correspondences in `jaycee-mapping` after the source document is available. Join on stable palace or entity IDs and retain the Luo Shu and Sefirah numbers as independent fields.
 - Add REST, npm publication, Supabase and MCP adapters upon integration. They can consume the same engine results without adding infrastructure dependencies to the engine.
 
 The first release targets a traditional symbolic chart. Interpretation content belongs in a separately identifiable layer.

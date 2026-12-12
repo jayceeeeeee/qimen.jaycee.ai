@@ -16,11 +16,11 @@
 
 ## 3. Interactive plotter
 
-The preview displays a south-up hour chart with palace details and lets users select Zhi Run or Chai Bu. **Now** selects the current instant. The Year, Month and Day controls show the four pillars and keep their chart calculations pending. Add previous and next chart navigation and entity details. Extract chart and details components into a reusable package as the interface grows. Add location inputs when a supported calendar convention uses them.
+The plotter displays south-up Hour, Day, Month and Year charts with palace details. The Hour chart offers Zhi Run and Chai Bu. **Now** selects the current instant. Add previous and next chart navigation and entity details. Extract chart and details components into a reusable package as the interface grows. Add location inputs when a supported calendar convention uses them.
 
 ## 4. Jaycee mapping
 
-Import the user's `Data Dao Sefirot.md` and supplied Sefirah-to-palace table. Verify correspondences and add the optional layer in an independent package.
+The supplied Sephirot correspondence is stored on the nine palace identities and shown in Palace Details.
 
 ## 5. Expansion
 

@@ -1,0 +1,130 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { expect, it } from 'vitest';
+import { resolveCivilTime, solarTermsForYear } from '@jaycee/calendar';
+import { palaces, southUpPalaceRows } from '@jaycee/qimen-data';
+import { calculatePeriodLuckPlate, calculateRotatingChart } from '@jaycee/qimen-engine';
+import type { ChartType, RotatingChartInput } from '@jaycee/qimen-engine';
+import { PalaceChart } from '../apps/plotter/src/palace-chart';
+
+const calendar = { clock: 'civil', dayBoundary: 'midnight' } as const;
+const timeZone = 'Asia/Hong_Kong';
+
+function chart(chartType: ChartType, localDateTime: string) {
+  return calculateRotatingChart({ chartType, time: { localDateTime, timeZone }, calendar });
+}
+
+// Joey Yap's Nov–Dec QiMen resource charts, pp. 6, 8 and 10.
+it.each([
+  ['2026-12-07', 'yin', 9, 'lower', 'tian-fu'],
+  ['2026-12-13', 'yin', 3, 'lower', 'tian-zhu'],
+  ['2027-02-07', 'yang', 9, 'upper', 'tian-qin'],
+])('plots the published Day chart for %s throughout the local day', (date, dun, ju, yuan, chiefStar) => {
+  const morning = chart('day', `${date}T00:00`);
+  const evening = chart('day', `${date}T23:59`);
+  expect(morning.structure).toMatchObject({ dun, ju, yuan });
+  expect(morning.heavenPlate.chiefStar.entityId).toBe(chiefStar);
+  expect(evening.heavenPlate).toEqual(morning.heavenPlate);
+  expect(evening.doorPlate).toEqual(morning.doorPlate);
+  expect(evening.deityPlate).toEqual(morning.deityPlate);
+});
+
+it('changes Day cycles on the local date of the term crossing', () => {
+  const { instant } = solarTermsForYear(2026).find(({ id }) => id === 'dongzhi')!;
+  const date = resolveCivilTime({ instant, timeZone }).localDateTime.split('T')[0];
+  const before = resolveCivilTime({
+    instant: new Date(Date.parse(instant) - 86_400_000).toISOString(), timeZone,
+  }).localDateTime.split('T')[0];
+  expect(chart('day', `${before}T23:59`).structure).toMatchObject({ dun: 'yin', yuan: 'lower' });
+  expect(chart('day', `${date}T00:00`).structure).toMatchObject({ dun: 'yang', yuan: 'upper' });
+});
+
+// Joey Yap's Month Charts gives Ding Hai Year as Yin 4 and Ren Chen Year as Yin 7.
+it.each([
+  ['1986-07-01T12:00', 1],
+  ['2007-07-01T12:00', 4],
+  ['2012-02-05T12:00', 7],
+])('selects the Month structure for %s', (date, ju) => {
+  expect(chart('month', date).structure).toMatchObject({ dun: 'yin', ju });
+});
+
+it('matches the Month worked example for 5 February 2012', () => {
+  const result = chart('month', '2012-02-05T12:00');
+  expect(result.pillars.month).toMatchObject({ stem: 'ren', branch: 'yin' });
+  expect(result.heavenPlate.chiefStar).toMatchObject({ entityId: 'tian-fu', palaceId: 'east' });
+  expect(result.doorPlate.palaces.southwest).toBe('delusion');
+  expect(result.deityPlate.east).toBe('chief');
+});
+
+it.each([
+  [1864, 'upper', 1], [1924, 'middle', 4], [1984, 'lower', 7], [2044, 'upper', 1],
+])('uses the 180-year San Yuan cycle for the Year chart in %i', (year, yuan, ju) => {
+  const result = chart('year', `${year}-06-01T12:00`);
+  expect(result.structure).toMatchObject({ dun: 'yin', ju, yuan });
+  expect(result.pillars.year.cycleIndex).toBe(0);
+  expect(result.heavenPlate.xunHead.pillar.cycleIndex).toBe(0);
+});
+
+it.each([['month', 'jingzhe'], ['year', 'lichun']] as const)(
+  'changes the %s chart at the exact %s crossing',
+  (chartType, term) => {
+    const { instant } = solarTermsForYear(2044).find(({ id }) => id === term)!;
+    const priorInstant = new Date(Date.parse(instant) - 1).toISOString();
+    const plot = (at: string) => calculateRotatingChart({ chartType, time: { instant: at, timeZone }, calendar });
+    const before = plot(priorInstant);
+    const after = plot(instant);
+    expect(after.pillars[chartType]).not.toEqual(before.pillars[chartType]);
+    expect(before.structure).toMatchObject({ interval: { end: instant } });
+    expect(after.structure).toMatchObject({ interval: { start: instant } });
+    if (chartType === 'year') {
+      expect(before.structure.ju).toBe(7);
+      expect(after.structure.ju).toBe(1);
+    }
+  },
+);
+
+it.each([
+  [1, [6, 7, 8, 9, 1, 2, 3, 4, 5]],
+  [2, [7, 8, 9, 1, 2, 3, 4, 5, 6]],
+  [3, [8, 9, 1, 2, 3, 4, 5, 6, 7]],
+  [4, [9, 1, 2, 3, 4, 5, 6, 7, 8]],
+  [5, [1, 2, 3, 4, 5, 6, 7, 8, 9]],
+  [6, [2, 3, 4, 5, 6, 7, 8, 9, 1]],
+  [7, [3, 4, 5, 6, 7, 8, 9, 1, 2]],
+  [8, [4, 5, 6, 7, 8, 9, 1, 2, 3]],
+  [9, [5, 6, 7, 8, 9, 1, 2, 3, 4]],
+] as const)('calculates Period Luck for all nine palace IDs at Ju %i', (ju, expected) => {
+  const plate = calculatePeriodLuckPlate(ju);
+  expect(palaces.map(({ id }) => plate[id])).toEqual(expected);
+});
+
+it('matches the specified south-up Ju 8 grid', () => {
+  const plate = calculatePeriodLuckPlate(8);
+  expect(southUpPalaceRows.map((row) => row.map((id) => plate[id])))
+    .toEqual([[7, 3, 5], [6, 8, 1], [2, 4, 9]]);
+});
+
+it('preserves the Sephirot while plotting different dates, methods and chart types', () => {
+  const time = { localDateTime: '2026-12-12T07:32', timeZone };
+  const inputs: RotatingChartInput[] = [
+    { chartType: 'hour', time, calendar },
+    { chartType: 'hour', time, calendar, method: 'chaibu-rotating' },
+    { chartType: 'day', time: { localDateTime: '2027-02-07T12:00', timeZone }, calendar },
+    { chartType: 'month', time, calendar },
+    { chartType: 'year', time, calendar },
+  ];
+  const expected = ['Hod', 'Chesed', 'Binah', 'Kether', 'Geburah', 'Yesod', 'Netzach', 'Tiferet', 'Chokmah'];
+  const juValues = new Set<number>();
+  for (const input of inputs) {
+    const result = calculateRotatingChart(input);
+    juValues.add(result.structure.ju);
+    expect(palaces.map(({ sephirah }) => sephirah)).toEqual(expected);
+    const html = renderToStaticMarkup(createElement(PalaceChart, result));
+    const [board, details] = html.split('<aside');
+    expect(board.match(/class="palace-period-luck"/g)).toHaveLength(8);
+    expect(board).not.toContain('Geburah');
+    expect(details).toContain('<dt>Sephirah</dt><dd>Geburah</dd>');
+    expect(details).toContain(`元星</span></dt><dd>${result.structure.ju}</dd>`);
+  }
+  expect(juValues.size).toBeGreaterThan(1);
+});

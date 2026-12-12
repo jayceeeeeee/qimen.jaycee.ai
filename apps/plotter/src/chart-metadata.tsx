@@ -1,6 +1,6 @@
-import { calculateDoubleHourInterval } from '@jaycee/calendar';
+import { calculateDoubleHourInterval, resolveCivilTime } from '@jaycee/calendar';
 import type { SolarTermId } from '@jaycee/calendar';
-import type { HourJu, Yuan } from '@jaycee/qimen-engine';
+import type { ChartJu, Yuan } from '@jaycee/qimen-engine';
 
 const termCharacters = {
   xiaohan: '小寒', dahan: '大寒', lichun: '立春', yushui: '雨水', jingzhe: '驚蟄', chunfen: '春分',
@@ -32,20 +32,32 @@ function MetadataItem({ label, text, chinese }: {
   );
 }
 
-export function ChartMetadata({ reading }: { readonly reading: HourJu }) {
-  const { dun, ju, yuan, juBasis, calendar } = reading;
-  const term = juBasis.assignedTerm.id;
-  const { start, end } = calculateDoubleHourInterval(calendar.civilTime);
-  const [startDate, startClock] = start.split('T');
-  const [endDate, endClock] = end.split('T');
-  const interval = `${startClock}–${endClock}${startDate === endDate ? '' : ' (+1 day)'}`;
+function chartInterval(reading: ChartJu) {
+  const { calendar, chartType } = reading;
+  if (chartType === 'hour') {
+    const { start, end } = calculateDoubleHourInterval(calendar.civilTime);
+    const [startDate, startClock] = start.split('T');
+    const [endDate, endClock] = end.split('T');
+    return `${startClock}–${endClock}${startDate === endDate ? '' : ' (+1 day)'}`;
+  }
+  if (!reading.interval) return calendar.pillarDate;
+  const { timeZone } = calendar.civilTime;
+  return [reading.interval.start, reading.interval.end].map((instant) =>
+    resolveCivilTime({ instant, timeZone }).localDateTime.replace(/T(\d{2}:\d{2}).*$/u, ' $1'),
+  ).join(' – ');
+}
+
+export function ChartMetadata({ reading }: { readonly reading: ChartJu }) {
+  const { dun, ju, yuan, calendar, chartType } = reading;
+  const juBasis = chartType === 'hour' ? reading.juBasis : undefined;
+  const term = juBasis?.assignedTerm.id;
   return (
     <dl className="chart-metadata">
       <MetadataItem label="Ju" text={`${capitalize(dun)} Dun ${ju}`} chinese={`${dun === 'yin' ? '陰' : '陽'}遁${juCharacters[ju]}局`} />
-      <MetadataItem label="Yuan" text={capitalize(yuan) + (juBasis.intercalated ? ' · Intercalated' : '')} chinese={yuanCharacters[yuan]} />
-      <MetadataItem label="Solar term" text={capitalize(term)} chinese={termCharacters[term]} />
+      <MetadataItem label="Yuan" text={capitalize(yuan) + (juBasis?.intercalated ? ' · Intercalated' : '')} chinese={yuanCharacters[yuan]} />
+      {term && <MetadataItem label="Solar term" text={capitalize(term)} chinese={termCharacters[term]} />}
       <MetadataItem label="Time zone" text={`UTC${calendar.civilTime.utcOffset}`} />
-      <MetadataItem label="Hour interval" text={interval} />
+      <MetadataItem label={chartType === 'day' ? 'Chart date' : `${capitalize(chartType)} interval`} text={chartInterval(reading)} />
     </dl>
   );
 }
