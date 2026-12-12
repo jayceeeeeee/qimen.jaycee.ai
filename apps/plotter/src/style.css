@@ -21,7 +21,9 @@ header p { margin: .5rem 0 2rem; }
 button { background: #234c3a; color: white; cursor: pointer; }
 .now-button { background: #fdfcf8; color: #234c3a; }
 .chart-metadata { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: .85rem; padding: 1rem; background: #fff; }
-dt, .conventions { font-size: .875rem; color: #4a6054; }
+.chart-metadata dd { display: grid; gap: .2rem; }
+.metadata-chinese { font-family: "Noto Serif CJK TC", "Microsoft JhengHei", serif; font-size: 1.15rem; }
+dt { font-size: .875rem; color: #4a6054; }
 dd { margin: .35rem 0 0; overflow-wrap: anywhere; }
 [role="alert"] { color: #9c302a; }
 
@@ -74,12 +76,11 @@ dd { margin: .35rem 0 0; overflow-wrap: anywhere; }
   position: relative;
   display: grid;
   grid-template-areas:
-    "coordinate coordinate"
-    "stars deity"
-    "heaven heaven"
-    "door earth";
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: auto minmax(min-content, 1fr) auto auto;
+    "coordinate coordinate coordinate"
+    "heaven stars deity"
+    "earth door .";
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1fr);
+  grid-template-rows: auto minmax(min-content, 1fr) max-content;
   align-items: start;
   gap: .22rem .2rem;
   min-width: 0;
@@ -108,54 +109,46 @@ dd { margin: .35rem 0 0; overflow-wrap: anywhere; }
   display: flex;
   flex-wrap: wrap;
   align-content: start;
+  align-items: start;
   justify-content: center;
   gap: .15rem .25rem;
 }
 
 .palace-deity { grid-area: deity; justify-self: end; max-width: 100%; }
-.palace-door { grid-area: door; align-self: stretch; padding-top: .2rem; border-top: 1px solid #d5dacd; }
+.palace-door { grid-area: door; }
 
-.palace-symbol {
+.palace-symbol, .palace-stem {
   display: grid;
   justify-items: center;
   gap: .14rem;
-  color: #496052;
   font-size: clamp(.55rem, 1.5vw, .72rem);
   line-height: 1.1;
+}
+
+.palace-symbol {
+  color: #496052;
   overflow-wrap: anywhere;
 }
 
-.palace-symbol-glyph {
-  color: #20382c;
+.palace-symbol-glyph, .palace-stem-glyph {
   font-family: "Noto Serif CJK TC", "Microsoft JhengHei", serif;
   font-size: clamp(.9rem, 2.8vw, 1.5rem);
   line-height: 1;
 }
 
+.palace-symbol-glyph { color: #20382c; }
+
 .palace-layer {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  width: 100%;
-  min-height: 1.25rem;
-  font-size: clamp(.54rem, 1.5vw, .7rem);
+  justify-items: center;
+  min-width: 0;
 }
 
 .palace-layer-heaven { grid-area: heaven; color: #75512a; }
-.palace-layer-earth { grid-area: earth; color: #315343; padding-top: .2rem; border-top: 1px solid #d5dacd; }
-.palace-tile[data-palace="center"] .palace-layer-earth { grid-column: 1 / -1; }
-.palace-stem {
-  display: grid;
-  justify-items: center;
-  gap: .15rem;
-  font-family: "Noto Serif CJK TC", "Microsoft JhengHei", serif;
-  font-size: clamp(.88rem, 3vw, 1.65rem);
-  line-height: 1;
-  white-space: nowrap;
-}
+.palace-layer-earth { grid-area: earth; color: #315343; }
+.palace-stem { white-space: nowrap; }
 
 .palace-hosted-stem { margin-left: .12em; font-size: .5em; vertical-align: super; }
-.palace-stem-name { font: clamp(.55rem, 1.5vw, .72rem) system-ui, sans-serif; }
 
 .palace-details {
   align-self: start;
@@ -179,5 +172,4 @@ dd { margin: .35rem 0 0; overflow-wrap: anywhere; }
 
 @media (max-width: 30rem) {
   .chart-controls { grid-template-columns: minmax(0, 1fr); }
-  .palace-stem-name { display: none; }
 }

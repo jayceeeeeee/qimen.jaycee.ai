@@ -9,7 +9,7 @@ const southUpPalaces = southUpPalaceRows.flat().map(
 
 function StemSymbols({ stems }: { readonly stems: readonly PlateStem[] }) {
   const [mainStem, hostedStem] = stems;
-  if (!mainStem) return <span className="palace-stem">—</span>;
+  if (!mainStem) return null;
   const mainName = heavenlyStemNames[mainStem];
 
   return (
@@ -64,6 +64,7 @@ export function PalaceChart({ earthPlate, heavenPlate, doorPlate, deityPlate }: 
               const heavenNames = heavenStems.map((id) => heavenlyStemNames[id].pinyin).join(', ');
               const isCenterHost = palace.id === heavenPlate.centerHostPalaceId;
               const starNames = starIds.map((id) => stars[id].englishName).join(', ');
+              const starLabel = starIds.length > 1 ? 'Stars' : 'Star';
               const doorId = doorPlate.palaces[palace.id];
               const deityId = deityPlate[palace.id];
               const door = doorId && doors[doorId];
@@ -75,7 +76,7 @@ export function PalaceChart({ earthPlate, heavenPlate, doorPlate, deityPlate }: 
                   data-element={palace.element}
                   data-palace={palace.id}
                   key={palace.id}
-                  aria-label={`Palace ${palace.luoShuNumber}, ${palace.englishName}. Heaven ${heavenNames || 'lodged with Grain'}${isCenterHost ? ', includes the stem from Center 5' : ''}. Earth ${stem.pinyin}.${starNames ? ` Stars ${starNames}.` : ''}${door ? ` Door ${door.englishName}.` : ''}${deity ? ` Deity ${deity.englishName}.` : ''}`}
+                  aria-label={`Palace ${palace.luoShuNumber}, ${palace.englishName}. Heaven ${heavenNames || 'lodged with Grain'}${isCenterHost ? ', includes the stem from Center 5' : ''}. Earth ${stem.pinyin}.${starNames ? ` ${starLabel} ${starNames}.` : ''}${door ? ` Door ${door.englishName}.` : ''}${deity ? ` Deity ${deity.englishName}.` : ''}`}
                   aria-pressed={selectedId === palace.id}
                   aria-controls={detailsId}
                   onClick={() => select(palace.id)}
@@ -84,27 +85,31 @@ export function PalaceChart({ earthPlate, heavenPlate, doorPlate, deityPlate }: 
                     <span>{palace.direction === 'center' ? 'Center' : palace.direction} · <span lang="zh-Hant">{palace.chineseName}</span></span>
                     <span>{palace.luoShuNumber}</span>
                   </span>
-                  <span className="palace-stars">
-                    {starIds.map((id) => (
-                      <PalaceSymbol key={id} glyph={stars[id].chineseName.slice(1)} label={stars[id].englishName} />
-                    ))}
-                  </span>
+                  {heavenStems.length > 0 && (
+                    <span className="palace-layer palace-layer-heaven">
+                      <StemSymbols stems={heavenStems} />
+                    </span>
+                  )}
+                  {starIds.length > 0 && (
+                    <span className="palace-stars">
+                      {starIds.map((id) => (
+                        <PalaceSymbol key={id} glyph={stars[id].chineseName.slice(1)} label={stars[id].englishName} />
+                      ))}
+                    </span>
+                  )}
                   {deity && (
                     <span className="palace-deity">
                       <PalaceSymbol glyph={deity.glyph} label={deity.shortName} />
                     </span>
                   )}
-                  <span className="palace-layer palace-layer-heaven">
-                    <span lang="zh-Hant">天</span><StemSymbols stems={heavenStems} />
+                  <span className="palace-layer palace-layer-earth">
+                    <StemSymbols stems={[earthPlate[palace.id]]} />
                   </span>
                   {door && (
                     <span className="palace-door">
                       <PalaceSymbol glyph={door.chineseName.slice(0, 1)} label={door.englishName} />
                     </span>
                   )}
-                  <span className="palace-layer palace-layer-earth">
-                    <span lang="zh-Hant">地</span><StemSymbols stems={[earthPlate[palace.id]]} />
-                  </span>
                 </button>
               );
             })}
@@ -119,7 +124,9 @@ export function PalaceChart({ earthPlate, heavenPlate, doorPlate, deityPlate }: 
             {selected.trigram && <div><dt>Trigram</dt><dd>{selected.pinyin}</dd></div>}
             <div><dt>Earth stem</dt><dd><span lang="zh-Hant">{selectedStem.chineseName}</span> {selectedStem.pinyin}</dd></div>
             <div className="palace-detail-wide">
-              <dt>{selectedId === 'center' ? 'Center stem on the Heaven plate' : 'Heaven stems'}</dt>
+              <dt>{selectedId === 'center'
+                ? 'Center stem on the Heaven plate'
+                : selectedHeaven.heavenStems.length > 1 ? 'Heaven stems' : 'Heaven stem'}</dt>
               {selectedHeaven.heavenStems.length
                 ? selectedHeaven.heavenStems.map((id) => (
                   <dd key={id}>
@@ -131,7 +138,7 @@ export function PalaceChart({ earthPlate, heavenPlate, doorPlate, deityPlate }: 
             </div>
             {selectedHeaven.starIds.length > 0 && (
               <div className="palace-detail-wide">
-                <dt>Stars</dt>
+                <dt>{selectedHeaven.starIds.length > 1 ? 'Stars' : 'Star'}</dt>
                 {selectedHeaven.starIds.map((id) => (
                   <dd key={id}>
                     <span lang="zh-Hant">{stars[id].chineseName}</span> {stars[id].englishName} <small>({stars[id].pinyin})</small>

@@ -9,6 +9,7 @@ import {
 import type { Dun, EarthPlate, HeavenPlate } from '@jaycee/qimen-engine';
 import type { Pillar } from '@jaycee/calendar';
 import { PalaceChart } from '../apps/plotter/src/palace-chart';
+import { ChartMetadata } from '../apps/plotter/src/chart-metadata';
 
 function renderChart({ earthPlate, heavenPlate, dun, hour }: {
   earthPlate: EarthPlate; heavenPlate: HeavenPlate; dun: Dun; hour: Pillar;
@@ -119,7 +120,7 @@ it('updates the visible Heaven Plate across a double-hour while Earth stays put'
   expect(after.heavenPlate.palaces).not.toEqual(before.heavenPlate.palaces);
   const html = renderChart(after);
   expect(html.match(/class="palace-tile"/g)).toHaveLength(9);
-  expect(html.match(/class="palace-layer palace-layer-heaven"/g)).toHaveLength(9);
+  expect(html.match(/class="palace-layer palace-layer-heaven"/g)).toHaveLength(8);
   expect(html.match(/class="palace-layer palace-layer-earth"/g)).toHaveLength(9);
   expect(html).toContain('>禽</span><span>Bird</span>');
 });
@@ -169,6 +170,15 @@ it('matches the supplied December 12, 2026 07:32 UTC+1 chart across all nine pal
   expect(html.match(/class="palace-door"/g)).toHaveLength(8);
   expect(html.match(/class="palace-deity"/g)).toHaveLength(8);
   expect(html).toContain('Door Scenery. Deity Nine Heaven.');
+  expect(html).toContain('Star Assistant.');
+  expect(html).toContain('Stars Grain, Bird.');
+
+  const metadata = renderToStaticMarkup(createElement(ChartMetadata, { reading }));
+  expect(metadata).toContain('陰遁一局</span><span>Yin Dun 1');
+  expect(metadata).toContain('下元</span><span>Lower');
+  expect(metadata).toContain('大雪</span><span>Daxue');
+  expect(metadata).toContain('庚辰</span><span>Geng Chen');
+  expect(metadata).toContain('庚申</span><span>Geng Shen');
 });
 
 it('matches the published Joey Yap Yang 6 Gui Wei board for doors and deities', () => {

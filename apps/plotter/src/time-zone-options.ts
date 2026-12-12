@@ -1,41 +1,46 @@
 import { resolveCivilTime } from '@jaycee/calendar';
 
-const citiesAndRegions = Intl.supportedValuesOf('timeZone').map((id) => {
+const namedTimeZones = Intl.supportedValuesOf('timeZone');
+
+function cityOption(id: string) {
   const [region, ...location] = id.split('/');
   const city = location.at(-1)?.replaceAll('_', ' ') ?? id;
-  return { id, label: `${city} · ${region}` };
-});
+  return { id, label: location.length ? `${city} · ${region}` : city };
+}
 
-export function timeZoneOffsetLabel(localDateTime: string, timeZone: string): string {
-  if (!localDateTime) return '';
-  const input = { localDateTime, timeZone } as const;
+function offsetAtDate(localDateTime: string, timeZone: string) {
   try {
-    return `UTC${resolveCivilTime(input).utcOffset}`;
+    const { utcOffset } = resolveCivilTime({ localDateTime, timeZone, disambiguation: 'earlier' });
+    const [hours, minutes, seconds = 0] = utcOffset.slice(1).split(':').map(Number);
+    const sign = utcOffset.startsWith('-') ? -1 : 1;
+    return { label: `UTC${utcOffset}`, seconds: sign * (hours * 3600 + minutes * 60 + seconds) };
   } catch {
-    try {
-      const earlier = resolveCivilTime({ ...input, disambiguation: 'earlier' });
-      const later = resolveCivilTime({ ...input, disambiguation: 'later' });
-      return earlier.localDateTime === later.localDateTime
-        ? `UTC${earlier.utcOffset} / UTC${later.utcOffset}`
-        : 'Local time skipped';
-    } catch {
-      return '';
-    }
+    return { label: 'Other time zones', seconds: Number.POSITIVE_INFINITY };
   }
 }
 
-export function timeZoneOptions(localDateTime: string) {
-  const named = citiesAndRegions.map(({ id, label }) => {
-    const offset = timeZoneOffsetLabel(localDateTime, id);
-    return { id, label: offset ? `${offset} · ${label}` : label, sortOffset: offsetSeconds(offset) };
-  });
-  return [...named, { id: 'UTC', label: 'UTC+00:00', sortOffset: 0 }]
-    .sort((first, second) => first.sortOffset - second.sortOffset || first.label.localeCompare(second.label));
+function offsetGroup(offset: number): number {
+  if (!Number.isFinite(offset)) return 2;
+  return offset < 0 ? 1 : 0;
 }
 
-function offsetSeconds(label: string): number {
-  const parts = /^UTC([+-])(\d{2}):(\d{2})(?::(\d{2}))?/u.exec(label);
-  if (!parts) return Number.POSITIVE_INFINITY;
-  const [, sign, hours, minutes, seconds = '0'] = parts;
-  return (sign === '-' ? -1 : 1) * (Number(hours) * 3600 + Number(minutes) * 60 + Number(seconds));
+export function timeZoneGroups(localDateTime: string, localTimeZone: string) {
+  const ids = new Set([...namedTimeZones, localTimeZone]);
+  ids.delete('UTC');
+  const named = Array.from(ids, (id) => ({
+    option: cityOption(id), offset: offsetAtDate(localDateTime, id),
+  })).sort((first, second) =>
+    offsetGroup(first.offset.seconds) - offsetGroup(second.offset.seconds)
+    || first.offset.seconds - second.offset.seconds
+    || first.option.label.localeCompare(second.option.label),
+  );
+  const groups = new Map<string, ReturnType<typeof cityOption>[]>([
+    ['UTC+00:00', [{ id: 'UTC', label: 'UTC' }]],
+  ]);
+  for (const { option, offset } of named) {
+    const group = groups.get(offset.label);
+    if (group) group.push(option);
+    else groups.set(offset.label, [option]);
+  }
+  return Array.from(groups, ([label, options]) => ({ label, options }));
 }

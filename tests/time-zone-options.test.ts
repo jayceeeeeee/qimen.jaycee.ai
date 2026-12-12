@@ -1,22 +1,27 @@
 import { expect, it } from 'vitest';
-import { timeZoneOffsetLabel, timeZoneOptions } from '../apps/plotter/src/time-zone-options';
+import { timeZoneGroups } from '../apps/plotter/src/time-zone-options';
 
-it('shows dated offsets beside city names, including fractional offsets', () => {
-  const july = timeZoneOptions('2026-07-15T12:00');
-  expect(july.find(({ id }) => id === 'Europe/Paris')?.label).toBe('UTC+02:00 · Paris · Europe');
-  expect(july.find(({ id }) => id === 'Australia/Adelaide')?.label).toBe('UTC+09:30 · Adelaide · Australia');
-  expect(timeZoneOffsetLabel('2026-01-15T12:00', 'Europe/Paris')).toBe('UTC+01:00');
+it('shows plain city names and includes the initial browser zone even when it is an alias', () => {
+  const july = timeZoneGroups('2026-07-15T12:00', 'US/Eastern').flatMap(({ options }) => options);
+  expect(july.find(({ id }) => id === 'Europe/Paris')?.label).toBe('Paris · Europe');
+  expect(july.find(({ id }) => id === 'Australia/Adelaide')?.label).toBe('Adelaide · Australia');
+  expect(july.find(({ id }) => id === 'US/Eastern')?.label).toBe('Eastern · US');
 });
 
-it('orders the menu by signed UTC offset and places UTC in the zero-offset group', () => {
-  const options = timeZoneOptions('2026-07-15T12:00');
-  const sortedZones = ['Pacific/Honolulu', 'America/New_York', 'UTC', 'Europe/Paris', 'Australia/Adelaide'];
+it('starts at UTC, then orders positive offsets and negative offsets in increasing order', () => {
+  const groups = timeZoneGroups('2026-07-15T12:00', 'Europe/Paris');
+  const options = groups.flatMap(({ options }) => options);
+  const sortedZones = ['UTC', 'Europe/Paris', 'Australia/Adelaide', 'Pacific/Honolulu', 'America/New_York'];
+  expect(groups[0].label).toBe('UTC+00:00');
+  expect(options[0]).toEqual({ id: 'UTC', label: 'UTC' });
   expect(options.filter(({ id }) => sortedZones.includes(id)).map(({ id }) => id)).toEqual(sortedZones);
 });
 
-it('handles repeated, skipped, and incomplete local times in the menu', () => {
-  expect(timeZoneOffsetLabel('2026-10-25T02:30', 'Europe/Paris')).toBe('UTC+02:00 / UTC+01:00');
-  expect(timeZoneOffsetLabel('2026-03-29T02:30', 'Europe/Paris')).toBe('Local time skipped');
-  expect(timeZoneOffsetLabel('', 'Europe/Paris')).toBe('');
-  expect(timeZoneOffsetLabel('10000-01-01T00:00', 'Europe/Paris')).toBe('');
+it('groups cities by the date-specific offset, including daylight saving changes', () => {
+  const winter = timeZoneGroups('2026-01-15T12:00', 'Europe/Paris');
+  const summer = timeZoneGroups('2026-07-15T12:00', 'Europe/Paris');
+  const summerGroup = summer.find(({ label }) => label === 'UTC+02:00');
+  expect(winter.find(({ label }) => label === 'UTC+01:00')?.options.map(({ id }) => id)).toContain('Europe/Paris');
+  expect(summerGroup?.options.map(({ id }) => id)).toEqual(expect.arrayContaining(['Africa/Johannesburg', 'Europe/Paris']));
+  expect(summer.find(({ label }) => label === 'UTC+09:30')?.options.map(({ id }) => id)).toContain('Australia/Adelaide');
 });
