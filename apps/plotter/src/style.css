@@ -62,6 +62,7 @@ dd { margin: .35rem 0 0; overflow-wrap: anywhere; }
 
 .palace-grid {
   display: grid;
+  container-type: inline-size;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-auto-rows: 1fr;
   gap: 1px;
@@ -72,17 +73,18 @@ dd { margin: .35rem 0 0; overflow-wrap: anywhere; }
 .palace-tile {
   position: relative;
   display: grid;
-  grid-template:
-    "coordinate coordinate" auto
-    "stars deity" minmax(min-content, 1fr)
-    "heaven heaven" auto
-    "door earth" auto
-    / repeat(2, minmax(0, 1fr));
+  grid-template-areas:
+    "coordinate coordinate"
+    "stars deity"
+    "heaven heaven"
+    "door earth";
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto minmax(min-content, 1fr) auto auto;
   align-items: start;
   gap: .22rem .2rem;
-  aspect-ratio: 1;
   min-width: 0;
   min-height: 7.5rem;
+  min-height: max(7.5rem, calc((100cqw - 2px) / 3));
   padding: clamp(.28rem, 1vw, .6rem);
   border: 0;
   border-top: 3px solid var(--palace-accent, #bdc9bc);
