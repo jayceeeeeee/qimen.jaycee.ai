@@ -178,6 +178,7 @@ it('matches the supplied December 12, 2026 07:32 UTC+1 chart across all nine pal
   expect(metadata).toContain('陰遁一局</span><span>Yin Dun 1');
   expect(metadata).toContain('下元</span><span>Lower');
   expect(metadata).toContain('大雪</span><span>Daxue');
+  expect(metadata).toContain('<dt>Hour interval</dt><dd><span>07:00–09:00</span>');
   const { civilTime, day, hour } = reading.calendar;
   const pillars = { ...calculateYearMonthPillars(civilTime.instant), day, hour };
   const pillarCards = renderToStaticMarkup(createElement(FourPillars, { pillars, active: 'hour' }));

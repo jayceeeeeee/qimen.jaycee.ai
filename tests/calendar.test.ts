@@ -1,8 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import {
-  activeSolarTerm, calculateDayHourPillars, calculateYearMonthPillars, dayPillar, resolveCivilTime,
+  activeSolarTerm, calculateDayHourPillars, calculateDoubleHourInterval, calculateYearMonthPillars, dayPillar, resolveCivilTime,
   sexagenaryPillar, solarTermsForYear,
 } from '@jaycee/calendar';
+
+describe('double-hour intervals', () => {
+  it.each([
+    ['2026-12-12T08:59:59', '2026-12-12T07:00', '2026-12-12T09:00'],
+    ['2026-12-12T09:00', '2026-12-12T09:00', '2026-12-12T11:00'],
+    ['2026-12-31T23:30', '2026-12-31T23:00', '2027-01-01T01:00'],
+    ['2027-01-01T00:30', '2026-12-31T23:00', '2027-01-01T01:00'],
+  ])('returns the local bounds around %s', (localDateTime, start, end) => {
+    const civilTime = resolveCivilTime({ localDateTime, timeZone: 'Europe/Paris' });
+    expect(calculateDoubleHourInterval(civilTime)).toEqual({ start, end });
+  });
+});
 
 describe('solar year and month pillars', () => {
   it('switches both pillars at Lichun', () => {

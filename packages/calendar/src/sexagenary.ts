@@ -28,8 +28,28 @@ export interface DayHourPillars {
   readonly hour: Pillar;
 }
 
+export interface DoubleHourInterval {
+  readonly start: string;
+  readonly end: string;
+}
+
 // Jia Zi day in the continuous sexagenary count.
 const epoch = Temporal.PlainDate.from('2000-01-07');
+
+function doubleHourIndex(hour: number): number {
+  return Math.floor((hour + 1) / 2);
+}
+
+/** Returns the local clock bounds of the hour branch, with an exclusive end. */
+export function calculateDoubleHourInterval(civilTime: CivilTime): DoubleHourInterval {
+  const local = Temporal.PlainDateTime.from(civilTime.localDateTime);
+  const start = local.toPlainDate().toPlainDateTime({ hour: 0 })
+    .add({ hours: 2 * doubleHourIndex(local.hour) - 1 });
+  return {
+    start: start.toString({ smallestUnit: 'minute' }),
+    end: start.add({ hours: 2 }).toString({ smallestUnit: 'minute' }),
+  };
+}
 
 export function sexagenaryPillar(index: number): Pillar {
   if (!Number.isSafeInteger(index)) {
@@ -58,7 +78,7 @@ export function calculateDayHourPillars(input: CivilTimeInput, dayBoundary: DayB
     ? localDate.add({ days: 1 })
     : localDate;
   const day = sexagenaryPillar(epoch.until(date).days);
-  const hourBranchIndex = Math.floor((local.hour + 1) / 2) % 12;
+  const hourBranchIndex = doubleHourIndex(local.hour) % 12;
   const ziHourIndex = (day.cycleIndex % 5) * 12;
 
   return {
