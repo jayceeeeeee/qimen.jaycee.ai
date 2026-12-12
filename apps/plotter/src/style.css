@@ -8,21 +8,101 @@ body { margin: 0; }
 main { max-width: 57rem; margin: auto; padding: 3rem 1.25rem; }
 h1 { margin: 0; font: 400 clamp(2.4rem, 8vw, 4.2rem) Georgia, serif; }
 header p { margin: .5rem 0 2rem; }
+.chart-type-picker {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  margin-bottom: 1.15rem;
+  overflow: hidden;
+  border: 1px solid #cbd6c9;
+  border-radius: .6rem;
+  background: #cbd6c9;
+}
+
+.chart-type-picker button {
+  display: grid;
+  justify-items: center;
+  gap: .22rem;
+  min-width: 0;
+  padding: .65rem .25rem;
+  border: 0;
+  border-radius: 0;
+  background: #fdfcf8;
+  color: #23332d;
+  font-size: .94rem;
+}
+
+.chart-type-picker button:hover { background: #e8eee1; }
+.chart-type-picker button[aria-pressed="true"] { background: #234c3a; color: #fff; }
+.chart-type-picker button:focus-visible { outline: 2px solid #ad8b59; outline-offset: -3px; }
+.chart-type-picker button [lang] { font-size: .82rem; opacity: .8; }
 .chart-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .95rem 1rem; }
 .chart-field { display: grid; gap: .35rem; font-size: .9rem; }
 .chart-field input, .chart-field select, button { padding: .65rem; border: 1px solid #718477; border-radius: .35rem; font: inherit; }
 .chart-field input, .chart-field select { box-sizing: border-box; min-width: 0; width: 100%; }
 .chart-actions { display: flex; flex-wrap: wrap; grid-column: 1 / -1; align-items: center; justify-content: space-between; gap: .75rem; }
-.chart-buttons { display: flex; gap: .5rem; }
+.chart-buttons { display: flex; gap: .5rem; margin-left: auto; }
 .method-choice { display: flex; align-items: center; gap: .55rem; }
 .method-choice label { font-size: .9rem; font-weight: 600; cursor: pointer; }
 .method-choice input { width: 1rem; height: 1rem; margin: 0; accent-color: #234c3a; }
 .method-choice small { display: block; color: #4a6054; }
 button { background: #234c3a; color: white; cursor: pointer; }
 .now-button { background: #fdfcf8; color: #234c3a; }
-.chart-metadata { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: .85rem; padding: 1rem; background: #fff; }
-.chart-metadata dd { display: grid; gap: .2rem; }
-.metadata-chinese { font-family: "Noto Serif CJK TC", "Microsoft JhengHei", serif; font-size: 1.15rem; }
+
+.four-pillars { margin-block: 1.15rem .75rem; }
+.four-pillars h2 { margin: 0 0 .45rem; font: 400 1.15rem Georgia, serif; }
+.four-pillars h2 span { margin-left: .25rem; color: #4a6054; font-size: .8rem; }
+.pillar-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid #cbd6c9;
+  border-radius: .6rem;
+  background: #cbd6c9;
+}
+
+.pillar-card { padding: .5rem .3rem; background: #fdfcf8; text-align: center; }
+.pillar-card dt { font-size: .77rem; }
+.pillar-card[data-active="true"] { background: #e5eee2; }
+.pillar-card[data-active="true"] dt { color: #234c3a; font-weight: 650; }
+.pillar-card dd { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: .15rem .3rem; margin-top: .2rem; }
+.pillar-glyphs {
+  flex-basis: 100%;
+  font-family: "Noto Serif CJK TC", "Microsoft JhengHei", serif;
+  font-size: clamp(1.25rem, 3.2vw, 1.85rem);
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.pillar-name { font-size: .78rem; font-weight: 600; }
+.pillar-animal { color: #4a6054; font-size: .72rem; }
+.pillar-animal::before { content: "·"; padding-right: .3rem; }
+.chart-metadata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem .45rem;
+  margin: 0 0 1rem;
+}
+
+.chart-metadata > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .15rem .4rem;
+  max-width: 100%;
+  padding: .25rem .55rem;
+  border: 1px solid #d5dacd;
+  border-radius: 999px;
+  background: #fdfcf8;
+}
+
+.chart-metadata dt { font-size: .72rem; }
+.chart-metadata dd { display: flex; flex-wrap: wrap; align-items: baseline; gap: .15rem .35rem; margin: 0; font-size: .8rem; }
+.metadata-chinese { font-family: "Noto Serif CJK TC", "Microsoft JhengHei", serif; font-size: .9rem; }
+.chart-unavailable { padding: .8rem 1rem; border: 1px dashed #b6c4b5; border-radius: .6rem; color: #4a6054; }
+.chart-unavailable p { margin: 0; }
 dt { font-size: .875rem; color: #4a6054; }
 dd { margin: .35rem 0 0; overflow-wrap: anywhere; }
 [role="alert"] { color: #9c302a; }
@@ -172,4 +252,5 @@ dd { margin: .35rem 0 0; overflow-wrap: anywhere; }
 
 @media (max-width: 30rem) {
   .chart-controls { grid-template-columns: minmax(0, 1fr); }
+  .pillar-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

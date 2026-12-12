@@ -1,11 +1,5 @@
-import type { EarthlyBranch, Pillar, SolarTermId } from '@jaycee/calendar';
-import { heavenlyStemNames } from '@jaycee/qimen-data';
+import type { SolarTermId } from '@jaycee/calendar';
 import type { HourJu, Yuan } from '@jaycee/qimen-engine';
-
-const branchCharacters = {
-  zi: '子', chou: '丑', yin: '寅', mao: '卯', chen: '辰', si: '巳',
-  wu: '午', wei: '未', shen: '申', you: '酉', xu: '戌', hai: '亥',
-} as const satisfies Record<EarthlyBranch, string>;
 
 const termCharacters = {
   xiaohan: '小寒', dahan: '大寒', lichun: '立春', yushui: '雨水', jingzhe: '驚蟄', chunfen: '春分',
@@ -37,19 +31,6 @@ function MetadataItem({ label, text, chinese }: {
   );
 }
 
-function PillarItem({ label, pillar: { stem, branch } }: {
-  readonly label: string;
-  readonly pillar: Pillar;
-}) {
-  return (
-    <MetadataItem
-      label={label}
-      text={`${capitalize(stem)} ${capitalize(branch)}`}
-      chinese={heavenlyStemNames[stem].chineseName + branchCharacters[branch]}
-    />
-  );
-}
-
 export function ChartMetadata({ reading }: { readonly reading: HourJu }) {
   const { dun, ju, yuan, juBasis, calendar } = reading;
   const term = juBasis.assignedTerm.id;
@@ -59,8 +40,6 @@ export function ChartMetadata({ reading }: { readonly reading: HourJu }) {
       <MetadataItem label="Yuan" text={capitalize(yuan) + (juBasis.intercalated ? ' · Intercalated' : '')} chinese={yuanCharacters[yuan]} />
       <MetadataItem label="Solar term" text={capitalize(term)} chinese={termCharacters[term]} />
       <MetadataItem label="Time zone" text={`UTC${calendar.civilTime.utcOffset}`} />
-      <PillarItem label="Day pillar" pillar={calendar.day} />
-      <PillarItem label="Hour pillar" pillar={calendar.hour} />
     </dl>
   );
 }

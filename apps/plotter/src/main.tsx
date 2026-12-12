@@ -1,13 +1,15 @@
 import { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
-import { resolveCivilTime } from '@jaycee/calendar';
+import { calculateDayHourPillars, calculateYearMonthPillars, resolveCivilTime } from '@jaycee/calendar';
 import {
   calculateDeityPlate, calculateDoorPlate, calculateEarthPlate, calculateHeavenPlate,
   calculateHourJu, defaultHourMethod,
 } from '@jaycee/qimen-engine';
 import type { QiMenInput } from '@jaycee/qimen-engine';
 import { ChartMetadata } from './chart-metadata';
+import { ChartTypePicker, FourPillars } from './chart-scales';
+import type { ChartScale } from './chart-scales';
 import { PalaceChart } from './palace-chart';
 import { timeZoneGroups } from './time-zone-options';
 import './style.css';
@@ -19,6 +21,7 @@ function currentTimeInZone(timeZone: string) {
 }
 
 function CalendarPreview() {
+  const [chartScale, setChartScale] = useState<ChartScale>('hour');
   const [initialTime] = useState(() => currentTimeInZone(Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'));
   const [submitted, submitChart] = useState<Required<Pick<QiMenInput, 'time' | 'method'>>>({
     time: { instant: initialTime.instant, timeZone: initialTime.timeZone },
@@ -31,23 +34,27 @@ function CalendarPreview() {
     [dateTimeDraft, initialTime],
   );
   const { method } = submitted;
-  const { reading, error } = useMemo(() => {
+  const { reading, pillars, error } = useMemo(() => {
     try {
-      const hourJu = calculateHourJu({
+      const hourJu = chartScale === 'hour' ? calculateHourJu({
         chartType: 'hour',
         ...submitted,
         calendar: { clock: 'civil', dayBoundary: 'midnight' },
-      });
+      }) : undefined;
+      const calendar = hourJu?.calendar ?? calculateDayHourPillars(submitted.time, 'midnight');
+      const pillars = { ...calculateYearMonthPillars(calendar.civilTime.instant), day: calendar.day, hour: calendar.hour };
+      if (!hourJu) return { pillars };
+
       const earthPlate = calculateEarthPlate(hourJu);
       const { dun, calendar: { hour } } = hourJu;
       const heavenPlate = calculateHeavenPlate(earthPlate, hour);
       const doorPlate = calculateDoorPlate(dun, hour, heavenPlate);
       const deityPlate = calculateDeityPlate(dun, heavenPlate.chiefStar.palaceId);
-      return { reading: { ...hourJu, earthPlate, heavenPlate, doorPlate, deityPlate } };
+      return { pillars, reading: { ...hourJu, earthPlate, heavenPlate, doorPlate, deityPlate } };
     } catch (reason) {
       return { error: reason instanceof Error ? reason.message : String(reason) };
     }
-  }, [submitted]);
+  }, [chartScale, submitted]);
 
   function update(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -68,8 +75,11 @@ function CalendarPreview() {
     <main>
       <header>
         <h1>Jaycee Qi Men</h1>
-        <p>Hour Qi Men · {method === defaultHourMethod ? 'Zhi Run' : 'Chai Bu'}</p>
+        <p>{chartScale === 'hour'
+          ? `Rotating plate · ${method === defaultHourMethod ? 'Zhi Run' : 'Chai Bu'}`
+          : 'Qi Men Dun Jia'}</p>
       </header>
+      <ChartTypePicker active={chartScale} select={setChartScale} />
       <form className="chart-controls" onSubmit={update}>
         <label className="chart-field">
           Local date and time
@@ -93,13 +103,15 @@ function CalendarPreview() {
           </select>
         </label>
         <div className="chart-actions">
-          <div className="method-choice">
-            <input id="use-zhi-run" type="checkbox" checked={method === defaultHourMethod} onChange={(event) => changeMethod(event.currentTarget.checked)} aria-describedby="method-hint" />
-            <div>
-              <label htmlFor="use-zhi-run">Use Zhi Run</label>
-              <small id="method-hint">Uncheck for Chai Bu</small>
+          {chartScale === 'hour' && (
+            <div className="method-choice">
+              <input id="use-zhi-run" type="checkbox" checked={method === defaultHourMethod} onChange={(event) => changeMethod(event.currentTarget.checked)} aria-describedby="method-hint" />
+              <div>
+                <label htmlFor="use-zhi-run">Use Zhi Run</label>
+                <small id="method-hint">Uncheck for Chai Bu</small>
+              </div>
             </div>
-          </div>
+          )}
           <div className="chart-buttons">
             <button type="button" className="now-button" onClick={showNow}>Now</button>
             <button type="submit">Calculate</button>
@@ -108,7 +120,13 @@ function CalendarPreview() {
       </form>
       <section aria-live="polite">
         {error && <p role="alert">{error}</p>}
+        {pillars && <FourPillars pillars={pillars} active={chartScale} />}
         {reading && <ChartMetadata reading={reading} />}
+        {pillars && chartScale !== 'hour' && (
+          <div className="chart-unavailable">
+            <p>The {chartScale} chart calculation is coming soon.</p>
+          </div>
+        )}
       </section>
       {reading && (
         <PalaceChart

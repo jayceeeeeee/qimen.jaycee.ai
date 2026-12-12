@@ -1,8 +1,32 @@
 import { describe, expect, it } from 'vitest';
 import {
-  activeSolarTerm, calculateDayHourPillars, dayPillar, resolveCivilTime,
+  activeSolarTerm, calculateDayHourPillars, calculateYearMonthPillars, dayPillar, resolveCivilTime,
   sexagenaryPillar, solarTermsForYear,
 } from '@jaycee/calendar';
+
+describe('solar year and month pillars', () => {
+  it('switches both pillars at Lichun', () => {
+    const lichun = solarTermsForYear(2026).find(({ id }) => id === 'lichun')!;
+    const before = new Date(Date.parse(lichun.instant) - 1).toISOString();
+    expect(calculateYearMonthPillars(before)).toMatchObject({
+      year: { stem: 'yi', branch: 'si' }, month: { stem: 'ji', branch: 'chou' },
+    });
+    expect(calculateYearMonthPillars(lichun.instant)).toMatchObject({
+      year: { stem: 'bing', branch: 'wu' }, month: { stem: 'geng', branch: 'yin' },
+    });
+  });
+
+  it('starts the Zi month at Daxue and keeps it through the winter solstice', () => {
+    const terms = solarTermsForYear(2026);
+    const daxue = terms.find(({ id }) => id === 'daxue')!;
+    const dongzhi = terms.find(({ id }) => id === 'dongzhi')!;
+    const before = new Date(Date.parse(daxue.instant) - 1).toISOString();
+    expect(calculateYearMonthPillars(before).month).toMatchObject({ stem: 'ji', branch: 'hai' });
+    expect(calculateYearMonthPillars(daxue.instant).month).toMatchObject({ stem: 'geng', branch: 'zi' });
+    expect(calculateYearMonthPillars(dongzhi.instant)).toEqual(calculateYearMonthPillars(daxue.instant));
+    expect(calculateYearMonthPillars('2027-01-01T00:00:00Z')).toEqual(calculateYearMonthPillars(daxue.instant));
+  });
+});
 
 describe('Gregorian civil time', () => {
   it('resolves an explicit zone even when UTC falls on the previous date', () => {

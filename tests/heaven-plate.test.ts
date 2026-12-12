@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
-import { sexagenaryPillar } from '@jaycee/calendar';
+import { calculateYearMonthPillars, sexagenaryPillar } from '@jaycee/calendar';
 import { palaces } from '@jaycee/qimen-data';
 import {
   calculateDeityPlate, calculateDoorPlate, calculateEarthPlate, calculateHeavenPlate, calculateHourJu,
@@ -10,6 +10,7 @@ import type { Dun, EarthPlate, HeavenPlate } from '@jaycee/qimen-engine';
 import type { Pillar } from '@jaycee/calendar';
 import { PalaceChart } from '../apps/plotter/src/palace-chart';
 import { ChartMetadata } from '../apps/plotter/src/chart-metadata';
+import { FourPillars } from '../apps/plotter/src/chart-scales';
 
 function renderChart({ earthPlate, heavenPlate, dun, hour }: {
   earthPlate: EarthPlate; heavenPlate: HeavenPlate; dun: Dun; hour: Pillar;
@@ -177,8 +178,14 @@ it('matches the supplied December 12, 2026 07:32 UTC+1 chart across all nine pal
   expect(metadata).toContain('陰遁一局</span><span>Yin Dun 1');
   expect(metadata).toContain('下元</span><span>Lower');
   expect(metadata).toContain('大雪</span><span>Daxue');
-  expect(metadata).toContain('庚辰</span><span>Geng Chen');
-  expect(metadata).toContain('庚申</span><span>Geng Shen');
+  const { civilTime, day, hour } = reading.calendar;
+  const pillars = { ...calculateYearMonthPillars(civilTime.instant), day, hour };
+  const pillarCards = renderToStaticMarkup(createElement(FourPillars, { pillars, active: 'hour' }));
+  expect(pillarCards).toContain('丙午</span><span class="pillar-name">Bing Wu');
+  expect(pillarCards).toContain('庚子</span><span class="pillar-name">Geng Zi');
+  expect(pillarCards).toContain('庚申</span><span class="pillar-name">Geng Shen');
+  expect(pillarCards).toContain('data-active="true"><dt>Hour</dt>');
+  expect(pillarCards).toContain('庚辰</span><span class="pillar-name">Geng Chen');
 });
 
 it('matches the published Joey Yap Yang 6 Gui Wei board for doors and deities', () => {

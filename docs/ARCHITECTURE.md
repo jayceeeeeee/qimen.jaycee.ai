@@ -4,7 +4,7 @@ Jaycee Qi Men is a standalone npm workspace. The traditional calculation engine 
 
 | Workspace | Responsibility | Current status |
 |---|---|---|
-| `packages/calendar` | Civil time resolution, Gregorian arithmetic, sexagenary cycle, solar terms | Day/hour pillars and 24 solar terms |
+| `packages/calendar` | Civil time resolution, Gregorian arithmetic, sexagenary cycle, solar terms | Four pillars and 24 solar terms |
 | `packages/qimen-data` | Traditional entities and stable palace identities | Nine Luo Shu palaces and south-up grid order |
 | `packages/qimen-engine` | Versioned chart contracts and calculation strategies | Ju scheduling and four rotating-chart layers |
 | `apps/plotter` | React/Vite web client and input handling | Interactive south-up nine-palace chart |
@@ -15,7 +15,7 @@ During development, private workspaces expose their TypeScript entry points dire
 ## Runtime and data flow
 
 1. The client supplies a local Gregorian date/time plus a named time zone, or a UTC instant plus the zone in which to calculate civil calendar values. The default comes from the user's browser as a named zone such as `Europe/Paris`. The calendar code receives that zone explicitly and resolves the effective UTC offset for the requested date.
-2. The calendar module resolves the input and returns the UTC instant, local clock, zone and offset. A day-boundary choice determines day and hour pillars.
+2. The calendar module resolves the input and returns the UTC instant, local clock, zone and offset. Civil time and the day-boundary convention determine the day and hour pillars. Astronomical solar-term crossings determine the year and month pillars.
 3. The engine's `calculateHourJu` applies the Zhi Run schedule by default (`zhirun-rotating`) and also accepts `chaibu-rotating`. The Earth Plate assigns stems by stable palace ID. The Heaven Plate rotates these stems with their native stars using the hour pillar. The door and deity plates use the calculated chief placements. Chart type, method version and output schema version serve distinct purposes.
 4. The client assembles the view from the chart's stable palace IDs and reference data. In Zhi Run, the term assigned to the Ju schedule can differ from the active astronomical term. Both are represented in the contract.
 
