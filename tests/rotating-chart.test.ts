@@ -121,10 +121,10 @@ it('preserves the Sephirot while plotting different dates, methods and chart typ
     expect(palaces.map(({ sephirah }) => sephirah)).toEqual(expected);
     const html = renderToStaticMarkup(createElement(PalaceChart, result));
     const [board, details] = html.split('<aside');
-    expect(board.match(/class="palace-period-luck"/g)).toHaveLength(8);
+    expect(html).not.toMatch(/Period Luck|元星/u);
     expect(board).not.toContain('Geburah');
     expect(details).toContain('<dt>Sephirah</dt><dd>Geburah</dd>');
-    expect(details).toContain(`元星</span></dt><dd>${result.structure.ju}</dd>`);
+    expect(result.periodLuckPlate.center).toBe(result.structure.ju);
   }
   expect(juValues.size).toBeGreaterThan(1);
 });

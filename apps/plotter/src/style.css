@@ -156,7 +156,7 @@ dd { margin: .35rem 0 0; overflow-wrap: anywhere; }
   grid-template-areas:
     "coordinate coordinate coordinate"
     "heaven stars deity"
-    "earth door period-luck";
+    "earth door .";
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1fr);
   grid-template-rows: auto minmax(min-content, 1fr) max-content;
   align-items: start;
@@ -194,13 +194,6 @@ dd { margin: .35rem 0 0; overflow-wrap: anywhere; }
 
 .palace-deity { grid-area: deity; justify-self: end; max-width: 100%; }
 .palace-door { grid-area: door; }
-.palace-period-luck {
-  grid-area: period-luck;
-  place-self: end;
-  color: #496052;
-  font-size: clamp(.72rem, 2vw, .95rem);
-  font-variant-numeric: tabular-nums;
-}
 
 .palace-symbol, .palace-stem {
   display: grid;

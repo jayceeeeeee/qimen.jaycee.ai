@@ -120,7 +120,6 @@ function CalendarPreview() {
           heavenPlate={reading.heavenPlate}
           doorPlate={reading.doorPlate}
           deityPlate={reading.deityPlate}
-          periodLuckPlate={reading.periodLuckPlate}
         />
       )}
     </main>
