@@ -1,5 +1,5 @@
-import { calculateDayHourPillars, dayPillar, resolveCivilTime, solarTermsForYear } from '@jaycee/calendar';
-import type { SolarTermId } from '@jaycee/calendar';
+import { activeSolarTerm, calculateDayHourPillars, dayPillar, resolveCivilTime, solarTermsForYear } from '@jaycee/calendar';
+import type { DayHourPillars, SolarTermId } from '@jaycee/calendar';
 import type { LuoShuNumber } from '@jaycee/qimen-data';
 import type { HourJu, QiMenInput } from './index';
 
@@ -30,15 +30,41 @@ function civilDayNumber(date: string): number {
   return Date.parse(`${date}T00:00:00Z`) / millisecondsPerDay;
 }
 
+function dateForCivilDay(day: number): string {
+  return new Date(day * millisecondsPerDay).toISOString().split('T')[0];
+}
+
 export function calculateHourJu(input: QiMenInput): HourJu {
   const pillars = calculateDayHourPillars(input.time, input.calendar.dayBoundary);
-  const { localDateTime, timeZone, instant } = pillars.civilTime;
-  const currentDay = civilDayNumber(pillars.pillarDate);
-  const year = new Date(`${localDateTime}Z`).getUTCFullYear();
+  const year = new Date(`${pillars.civilTime.localDateTime}Z`).getUTCFullYear();
   if (year < 0 || year > 9999) {
     throw new RangeError('Hour Qi Men accepts four-digit Gregorian local years.');
   }
 
+  return input.method === 'chaibu-rotating'
+    ? calculateChaiBuJu(pillars)
+    : calculateZhiRunJu(pillars, year);
+}
+
+function calculateChaiBuJu(pillars: DayHourPillars): HourJu {
+  const term = activeSolarTerm(pillars.civilTime.instant);
+  const daysSinceUpper = pillars.day.cycleIndex % daysPerTerm;
+  const yuanIndex = Math.floor(daysSinceUpper / daysPerYuan);
+  const upperYuanStartDate = dateForCivilDay(civilDayNumber(pillars.pillarDate) - daysSinceUpper);
+  return {
+    chartType: 'hour',
+    method: { id: 'chaibu-rotating', version: '0.1.0' },
+    calendar: { ...pillars, activeSolarTerm: term },
+    dun: term.longitudeDegrees >= 270 || term.longitudeDegrees < 90 ? 'yang' : 'yin',
+    ju: juByTerm[term.id][yuanIndex],
+    yuan: yuanNames[yuanIndex],
+    juBasis: { assignedTerm: term, upperYuanStartDate, intercalated: false },
+  };
+}
+
+function calculateZhiRunJu(pillars: DayHourPillars, year: number): HourJu {
+  const { timeZone, instant } = pillars.civilTime;
+  const currentDay = civilDayNumber(pillars.pillarDate);
   const terms = [year - 1, year, year + 1].flatMap(solarTermsForYear);
   const solstices = terms.flatMap((term, termIndex) => {
     if (term.id !== 'dongzhi' && term.id !== 'xiazhi') return [];
@@ -63,17 +89,15 @@ export function calculateHourJu(input: QiMenInput): HourJu {
   const blockIndex = Math.floor(dayOffset / daysPerTerm);
   const assignedTerm = terms[halfYear.termIndex + Math.min(blockIndex, termsPerHalfYear - 1)];
   const yuanIndex = Math.floor((dayOffset % daysPerTerm) / daysPerYuan);
-  const upperYuanStartDate = new Date(
-    (halfYear.startDay + blockIndex * daysPerTerm) * millisecondsPerDay,
-  ).toISOString().split('T')[0];
+  const upperYuanStartDate = dateForCivilDay(halfYear.startDay + blockIndex * daysPerTerm);
   const instantTimestamp = Date.parse(instant);
-  const activeSolarTerm = terms.reverse().find((term) => Date.parse(term.instant) <= instantTimestamp);
-  if (!activeSolarTerm) throw new Error('No astronomical solar term covers this instant.');
+  const astronomicalTerm = terms.reverse().find((term) => Date.parse(term.instant) <= instantTimestamp);
+  if (!astronomicalTerm) throw new Error('No astronomical solar term covers this instant.');
 
   return {
     chartType: 'hour',
     method: { id: defaultHourMethod, version: '0.1.0' },
-    calendar: { ...pillars, activeSolarTerm },
+    calendar: { ...pillars, activeSolarTerm: astronomicalTerm },
     dun,
     ju: juByTerm[assignedTerm.id][yuanIndex],
     yuan: yuanNames[yuanIndex],

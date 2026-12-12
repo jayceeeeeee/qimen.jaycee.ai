@@ -8,10 +8,18 @@ body { margin: 0; }
 main { max-width: 57rem; margin: auto; padding: 3rem 1.25rem; }
 h1 { margin: 0; font: 400 clamp(2.4rem, 8vw, 4.2rem) Georgia, serif; }
 header p { margin: .5rem 0 2rem; }
-form { display: flex; flex-wrap: wrap; align-items: end; gap: .85rem; }
-label { display: grid; flex: 1 1 12rem; gap: .35rem; font-size: .9rem; }
-input, button { padding: .65rem; border: 1px solid #718477; border-radius: .35rem; font: inherit; }
+.chart-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .95rem 1rem; }
+.chart-field { display: grid; gap: .35rem; font-size: .9rem; }
+.chart-field input, .chart-field select, button { padding: .65rem; border: 1px solid #718477; border-radius: .35rem; font: inherit; }
+.chart-field input, .chart-field select { box-sizing: border-box; min-width: 0; width: 100%; }
+.chart-actions { display: flex; flex-wrap: wrap; grid-column: 1 / -1; align-items: center; justify-content: space-between; gap: .75rem; }
+.chart-buttons { display: flex; gap: .5rem; }
+.method-choice { display: flex; align-items: center; gap: .55rem; }
+.method-choice label { font-size: .9rem; font-weight: 600; cursor: pointer; }
+.method-choice input { width: 1rem; height: 1rem; margin: 0; accent-color: #234c3a; }
+.method-choice small { display: block; color: #4a6054; }
 button { background: #234c3a; color: white; cursor: pointer; }
+.now-button { background: #fdfcf8; color: #234c3a; }
 .chart-metadata { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: .85rem; padding: 1rem; background: #fff; }
 dt, .conventions { font-size: .875rem; color: #4a6054; }
 dd { margin: .35rem 0 0; overflow-wrap: anywhere; }
@@ -27,6 +35,7 @@ dd { margin: .35rem 0 0; overflow-wrap: anywhere; }
 
 .chart-heading {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: .65rem;
   margin-bottom: .85rem;
@@ -54,33 +63,97 @@ dd { margin: .35rem 0 0; overflow-wrap: anywhere; }
 .palace-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
   gap: 1px;
-  padding: 1px;
-  border-radius: .55rem;
-  overflow: hidden;
+  border: 1px solid #718477;
   background: #bdc9bc;
 }
 
 .palace-tile {
   position: relative;
   display: grid;
-  grid-template-rows: auto 1fr auto;
-  justify-items: center;
-  align-items: center;
+  grid-template:
+    "coordinate coordinate" auto
+    "stars deity" minmax(min-content, 1fr)
+    "heaven heaven" auto
+    "door earth" auto
+    / repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: .22rem .2rem;
   aspect-ratio: 1;
-  padding: clamp(.35rem, 1.2vw, .7rem);
+  min-width: 0;
+  min-height: 7.5rem;
+  padding: clamp(.28rem, 1vw, .6rem);
   border: 0;
+  border-top: 3px solid var(--palace-accent, #bdc9bc);
   border-radius: 0;
   background: #f8faf5;
   color: #20382c;
 }
 
+.palace-tile[data-element="wood"] { --palace-accent: #789565; }
+.palace-tile[data-element="fire"] { --palace-accent: #ba7663; }
+.palace-tile[data-element="earth"] { --palace-accent: #ad8b59; }
+.palace-tile[data-element="metal"] { --palace-accent: #8d9297; }
+.palace-tile[data-element="water"] { --palace-accent: #7093a4; }
+
 .palace-tile:hover { background: #e8eee1; }
-.palace-tile[aria-pressed="true"] { background: #d7e5d7; box-shadow: inset 0 0 0 2px #365b48; }
+.palace-tile[aria-pressed="true"] { background: #e2ebdf; }
 .palace-tile:focus-visible { z-index: 1; outline: 2px solid #254b3b; outline-offset: -4px; }
-.palace-coordinate { display: flex; justify-content: space-between; width: 100%; color: #496052; font-size: .75rem; }
-.palace-stem { font-family: "Noto Serif CJK TC", "Microsoft JhengHei", serif; font-size: clamp(1.55rem, 5vw, 3.2rem); line-height: 1; }
-.palace-pinyin { color: #315343; font-size: .8rem; }
+.palace-coordinate { grid-area: coordinate; display: flex; justify-content: space-between; color: #496052; font-size: clamp(.62rem, 1.8vw, .75rem); }
+.palace-stars {
+  grid-area: stars;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: start;
+  justify-content: center;
+  gap: .15rem .25rem;
+}
+
+.palace-deity { grid-area: deity; justify-self: end; max-width: 100%; }
+.palace-door { grid-area: door; align-self: stretch; padding-top: .2rem; border-top: 1px solid #d5dacd; }
+
+.palace-symbol {
+  display: grid;
+  justify-items: center;
+  gap: .14rem;
+  color: #496052;
+  font-size: clamp(.55rem, 1.5vw, .72rem);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.palace-symbol-glyph {
+  color: #20382c;
+  font-family: "Noto Serif CJK TC", "Microsoft JhengHei", serif;
+  font-size: clamp(.9rem, 2.8vw, 1.5rem);
+  line-height: 1;
+}
+
+.palace-layer {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  width: 100%;
+  min-height: 1.25rem;
+  font-size: clamp(.54rem, 1.5vw, .7rem);
+}
+
+.palace-layer-heaven { grid-area: heaven; color: #75512a; }
+.palace-layer-earth { grid-area: earth; color: #315343; padding-top: .2rem; border-top: 1px solid #d5dacd; }
+.palace-tile[data-palace="center"] .palace-layer-earth { grid-column: 1 / -1; }
+.palace-stem {
+  display: grid;
+  justify-items: center;
+  gap: .15rem;
+  font-family: "Noto Serif CJK TC", "Microsoft JhengHei", serif;
+  font-size: clamp(.88rem, 3vw, 1.65rem);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.palace-hosted-stem { margin-left: .12em; font-size: .5em; vertical-align: super; }
+.palace-stem-name { font: clamp(.55rem, 1.5vw, .72rem) system-ui, sans-serif; }
 
 .palace-details {
   align-self: start;
@@ -93,9 +166,16 @@ dd { margin: .35rem 0 0; overflow-wrap: anywhere; }
 .palace-details h3 { font-size: 1.45rem; }
 .palace-details h3 span { margin-left: .2rem; }
 .palace-details dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem .75rem; margin: 1rem 0 0; }
-.palace-details dd { margin-top: .15rem; text-transform: capitalize; }
+.palace-details dd { margin-top: .15rem; }
+.palace-details dd:first-letter { text-transform: uppercase; }
+.palace-detail-wide { grid-column: 1 / -1; }
 
 @media (max-width: 42rem) {
   .chart-layout { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
   .palace-details { margin-top: 0; }
+}
+
+@media (max-width: 30rem) {
+  .chart-controls { grid-template-columns: minmax(0, 1fr); }
+  .palace-stem-name { display: none; }
 }

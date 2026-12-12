@@ -10,13 +10,13 @@
 
 1. Implemented the sequenced Fu Tou/Yuan schedule and Ju assignment. Tests cover both solstice seasons, lead, lag and repeated cycles using Joey Yap reference dates and computed astronomical crossings.
 2. Confirm Joey Yap's treatment at exactly nine inclusive days and the hour-chart day boundary when suitable fixtures become available.
-3. Implemented the Earth Plate. Add the Heaven Plate, stars, doors, deities, chief placements, Xun Shou, void and horse. Complete the reference catalog with sources and stable symbol IDs.
+3. Implemented the Earth Plate, Heaven Plate, doors and deities with Xun Shou, Chief Star and Chief Door. Add void and horse.
 4. Compare all nine palaces against independent charts, including center lodging, hour boundaries and a published worked chart. Record convention differences before releasing the chart generator.
 5. Add validated lunar dates, year/month pillars or other calendar fields when a calculation or plotter feature requires them. Use the supplied PDF as a reference fixture for selected rules. Compute results from the rules for the requested date.
 
 ## 3. Interactive plotter
 
-The preview displays a south-up Earth Plate with palace details. Extend the chart as each layer is validated. Add current time, previous and next chart navigation, method selection and entity details. Extract chart and details components into a reusable package as the interface grows. Add location inputs when a supported calendar convention uses them.
+The preview displays a south-up chart with palace details and lets users select Zhi Run or Chai Bu. **Now** selects the current instant. Add previous and next chart navigation and entity details. Extract chart and details components into a reusable package as the interface grows. Add location inputs when a supported calendar convention uses them.
 
 ## 4. Jaycee mapping
 

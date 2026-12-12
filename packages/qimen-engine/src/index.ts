@@ -1,11 +1,17 @@
 import type { CivilTimeInput, DayBoundary, DayHourPillars, EarthlyBranch, HeavenlyStem, Pillar, SolarTerm } from '@jaycee/calendar';
-import type { LuoShuNumber, PalaceId } from '@jaycee/qimen-data';
+import type { DeityId, DoorId, LuoShuNumber, PalaceId, StarId } from '@jaycee/qimen-data';
 import type { defaultHourMethod } from './hour-ju';
 
 export { calculateHourJu, defaultHourMethod } from './hour-ju';
 export { calculateEarthPlate } from './earth-plate';
 export type { EarthPlate } from './earth-plate';
-export type HourMethod = typeof defaultHourMethod;
+export { calculateHeavenPlate } from './heaven-plate';
+export type { HeavenPlate, HeavenPlacement } from './heaven-plate';
+export { calculateDoorPlate } from './door-plate';
+export type { DoorPlate } from './door-plate';
+export { calculateDeityPlate } from './deity-plate';
+export type { DeityPlate } from './deity-plate';
+export type HourMethod = typeof defaultHourMethod | 'chaibu-rotating';
 export type Yuan = 'upper' | 'middle' | 'lower';
 export type Dun = 'yin' | 'yang';
 export type PlateStem = Exclude<HeavenlyStem, 'jia'>;
@@ -24,13 +30,13 @@ export interface PalaceAssignment {
   readonly palaceId: PalaceId;
   readonly earthStem: PlateStem;
   readonly heavenStems: readonly PlateStem[];
-  readonly starIds: readonly string[];
-  readonly doorId: string | null;
-  readonly deityId: string | null;
+  readonly starIds: readonly StarId[];
+  readonly doorId: DoorId | null;
+  readonly deityId: DeityId | null;
 }
 
-interface ChiefPlacement {
-  readonly entityId: string;
+interface ChiefPlacement<EntityId extends string> {
+  readonly entityId: EntityId;
   readonly homePalaceId: PalaceId;
   readonly palaceId: PalaceId;
 }
@@ -53,8 +59,8 @@ export interface QiMenChart extends HourJu {
   readonly schemaVersion: 1;
   readonly palaces: Readonly<Record<PalaceId, PalaceAssignment>>;
   readonly xunHead: { readonly pillar: Pillar; readonly hiddenStem: PlateStem };
-  readonly chiefStar: ChiefPlacement;
-  readonly chiefDoor: ChiefPlacement;
+  readonly chiefStar: ChiefPlacement<StarId>;
+  readonly chiefDoor: ChiefPlacement<DoorId>;
   readonly voidBranches: readonly [EarthlyBranch, EarthlyBranch];
   readonly horseBranch: EarthlyBranch;
 }

@@ -1,24 +1,58 @@
 import { useId, useState } from 'react';
-import { heavenlyStemNames, palaces, southUpPalaceRows } from '@jaycee/qimen-data';
+import { deities, doors, heavenlyStemNames, palaces, southUpPalaceRows, stars } from '@jaycee/qimen-data';
 import type { PalaceId } from '@jaycee/qimen-data';
-import type { EarthPlate } from '@jaycee/qimen-engine';
+import type { DeityPlate, DoorPlate, EarthPlate, HeavenPlate, PlateStem } from '@jaycee/qimen-engine';
 
 const southUpPalaces = southUpPalaceRows.flat().map(
   (id) => palaces.find((palace) => palace.id === id)!,
 );
 
-export function PalaceChart({ earthPlate }: { readonly earthPlate: EarthPlate }) {
+function StemSymbols({ stems }: { readonly stems: readonly PlateStem[] }) {
+  const [mainStem, hostedStem] = stems;
+  if (!mainStem) return <span className="palace-stem">—</span>;
+  const mainName = heavenlyStemNames[mainStem];
+
+  return (
+    <span className="palace-stem">
+      <span className="palace-stem-glyph" lang="zh-Hant">
+        {mainName.chineseName}
+        {hostedStem && <sup className="palace-hosted-stem">{heavenlyStemNames[hostedStem].chineseName}</sup>}
+      </span>
+      <span className="palace-stem-name">{mainName.pinyin}</span>
+    </span>
+  );
+}
+
+function PalaceSymbol({ glyph, label }: { readonly glyph: string; readonly label: string }) {
+  return (
+    <span className="palace-symbol">
+      <span className="palace-symbol-glyph" lang="zh-Hant">{glyph}</span>
+      <span>{label}</span>
+    </span>
+  );
+}
+
+export function PalaceChart({ earthPlate, heavenPlate, doorPlate, deityPlate }: {
+  readonly earthPlate: EarthPlate;
+  readonly heavenPlate: HeavenPlate;
+  readonly doorPlate: DoorPlate;
+  readonly deityPlate: DeityPlate;
+}) {
   const headingId = useId();
   const detailsId = useId();
   const [selectedId, select] = useState<PalaceId>('center');
   const selected = southUpPalaces.find(({ id }) => id === selectedId)!;
   const selectedStem = heavenlyStemNames[earthPlate[selectedId]];
+  const selectedHeaven = heavenPlate.palaces[selectedId];
+  const selectedDoorId = doorPlate.palaces[selectedId];
+  const selectedDeityId = deityPlate[selectedId];
+  const centerHost = southUpPalaces.find(({ id }) => id === heavenPlate.centerHostPalaceId)!;
 
   return (
     <section className="palace-chart" aria-labelledby={headingId}>
       <header className="chart-heading">
-        <h2 id={headingId}>Earth plate</h2>
-        <span lang="zh-Hant">地盤</span>
+        <h2 id={headingId}>Nine palaces</h2>
+        <span lang="zh-Hant">九宮</span>
       </header>
       <div className="chart-layout">
         <div className="palace-board">
@@ -26,22 +60,51 @@ export function PalaceChart({ earthPlate }: { readonly earthPlate: EarthPlate })
           <div className="palace-grid">
             {southUpPalaces.map((palace) => {
               const stem = heavenlyStemNames[earthPlate[palace.id]];
+              const { heavenStems, starIds } = heavenPlate.palaces[palace.id];
+              const heavenNames = heavenStems.map((id) => heavenlyStemNames[id].pinyin).join(', ');
+              const isCenterHost = palace.id === heavenPlate.centerHostPalaceId;
+              const starNames = starIds.map((id) => stars[id].englishName).join(', ');
+              const doorId = doorPlate.palaces[palace.id];
+              const deityId = deityPlate[palace.id];
+              const door = doorId && doors[doorId];
+              const deity = deityId && deities[deityId];
               return (
                 <button
                   type="button"
                   className="palace-tile"
+                  data-element={palace.element}
+                  data-palace={palace.id}
                   key={palace.id}
-                  aria-label={`Palace ${palace.luoShuNumber}, ${palace.englishName}, ${stem.pinyin}`}
+                  aria-label={`Palace ${palace.luoShuNumber}, ${palace.englishName}. Heaven ${heavenNames || 'lodged with Grain'}${isCenterHost ? ', includes the stem from Center 5' : ''}. Earth ${stem.pinyin}.${starNames ? ` Stars ${starNames}.` : ''}${door ? ` Door ${door.englishName}.` : ''}${deity ? ` Deity ${deity.englishName}.` : ''}`}
                   aria-pressed={selectedId === palace.id}
                   aria-controls={detailsId}
                   onClick={() => select(palace.id)}
                 >
                   <span className="palace-coordinate">
-                    <span>{palace.direction === 'center' ? 'Center' : palace.direction}</span>
+                    <span>{palace.direction === 'center' ? 'Center' : palace.direction} · <span lang="zh-Hant">{palace.chineseName}</span></span>
                     <span>{palace.luoShuNumber}</span>
                   </span>
-                  <span className="palace-stem" lang="zh-Hant">{stem.chineseName}</span>
-                  <span className="palace-pinyin">{stem.pinyin}</span>
+                  <span className="palace-stars">
+                    {starIds.map((id) => (
+                      <PalaceSymbol key={id} glyph={stars[id].chineseName.slice(1)} label={stars[id].englishName} />
+                    ))}
+                  </span>
+                  {deity && (
+                    <span className="palace-deity">
+                      <PalaceSymbol glyph={deity.glyph} label={deity.shortName} />
+                    </span>
+                  )}
+                  <span className="palace-layer palace-layer-heaven">
+                    <span lang="zh-Hant">天</span><StemSymbols stems={heavenStems} />
+                  </span>
+                  {door && (
+                    <span className="palace-door">
+                      <PalaceSymbol glyph={door.chineseName.slice(0, 1)} label={door.englishName} />
+                    </span>
+                  )}
+                  <span className="palace-layer palace-layer-earth">
+                    <span lang="zh-Hant">地</span><StemSymbols stems={[earthPlate[palace.id]]} />
+                  </span>
                 </button>
               );
             })}
@@ -55,6 +118,40 @@ export function PalaceChart({ earthPlate }: { readonly earthPlate: EarthPlate })
             <div><dt>Element</dt><dd>{selected.element}</dd></div>
             {selected.trigram && <div><dt>Trigram</dt><dd>{selected.pinyin}</dd></div>}
             <div><dt>Earth stem</dt><dd><span lang="zh-Hant">{selectedStem.chineseName}</span> {selectedStem.pinyin}</dd></div>
+            <div className="palace-detail-wide">
+              <dt>{selectedId === 'center' ? 'Center stem on the Heaven plate' : 'Heaven stems'}</dt>
+              {selectedHeaven.heavenStems.length
+                ? selectedHeaven.heavenStems.map((id) => (
+                  <dd key={id}>
+                    <span lang="zh-Hant">{heavenlyStemNames[id].chineseName}</span> {heavenlyStemNames[id].pinyin}
+                    {id === earthPlate.center && ' · From Center 5'}
+                  </dd>
+                ))
+                : <dd>Lodged in palace {centerHost.luoShuNumber} · {centerHost.englishName}</dd>}
+            </div>
+            {selectedHeaven.starIds.length > 0 && (
+              <div className="palace-detail-wide">
+                <dt>Stars</dt>
+                {selectedHeaven.starIds.map((id) => (
+                  <dd key={id}>
+                    <span lang="zh-Hant">{stars[id].chineseName}</span> {stars[id].englishName} <small>({stars[id].pinyin})</small>
+                    {id === heavenPlate.chiefStar.entityId && ' · Chief'}
+                  </dd>
+                ))}
+              </div>
+            )}
+            {selectedDoorId && (
+              <div>
+                <dt>{doorPlate.chiefDoor.palaceId === selectedId ? 'Chief door' : 'Door'}</dt>
+                <dd><span lang="zh-Hant">{doors[selectedDoorId].chineseName}</span> {doors[selectedDoorId].englishName}</dd>
+              </div>
+            )}
+            {selectedDeityId && (
+              <div>
+                <dt>Deity</dt>
+                <dd><span lang="zh-Hant">{deities[selectedDeityId].chineseName}</span> {deities[selectedDeityId].englishName}</dd>
+              </div>
+            )}
           </dl>
         </aside>
       </div>

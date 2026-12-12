@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { solarTermsForYear } from '@jaycee/calendar';
 import { calculateHourJu } from '@jaycee/qimen-engine';
 
 function read(date: string, timeZone = 'Asia/Hong_Kong', dayBoundary: 'midnight' | 'zi-start' = 'midnight') {
@@ -84,4 +85,38 @@ it.each(['0000-01-01', '2500-06-21', '9999-12-31'])('calculates a serializable J
   expect(result.ju).toBeGreaterThanOrEqual(1);
   expect(result.ju).toBeLessThanOrEqual(9);
   expect(JSON.parse(JSON.stringify(result))).toEqual(result);
+});
+
+it('matches the published Chai Bu middle-Yuan Yang 5 chart in Shanghai', () => {
+  expect(calculateHourJu({
+    chartType: 'hour',
+    time: { localDateTime: '2027-02-06T10:00', timeZone: 'Asia/Shanghai' },
+    method: 'chaibu-rotating',
+    calendar: { clock: 'civil', dayBoundary: 'midnight' },
+  })).toMatchObject({
+    method: { id: 'chaibu-rotating' },
+    dun: 'yang', ju: 5, yuan: 'middle',
+    juBasis: { assignedTerm: { id: 'lichun' }, upperYuanStartDate: '2027-01-30', intercalated: false },
+  });
+});
+
+it('switches Chai Bu at the astronomical boundary while Zhi Run stays in its scheduled block', () => {
+  const winter = solarTermsForYear(2027).find(({ id }) => id === 'dongzhi')!;
+  const civilCalendar = { clock: 'civil', dayBoundary: 'midnight' } as const;
+  const input = {
+    chartType: 'hour' as const,
+    time: { instant: winter.instant, timeZone: 'Asia/Hong_Kong' },
+    calendar: civilCalendar,
+  };
+  const before = new Date(Date.parse(winter.instant) - 1).toISOString();
+  expect(calculateHourJu({
+    ...input, time: { ...input.time, instant: before }, method: 'chaibu-rotating',
+  })).toMatchObject({ dun: 'yin', ju: 1, yuan: 'lower', juBasis: { assignedTerm: { id: 'daxue' } } });
+  expect(calculateHourJu({ ...input, method: 'chaibu-rotating' })).toMatchObject({
+    dun: 'yang', ju: 4, yuan: 'lower', juBasis: { assignedTerm: winter, intercalated: false },
+  });
+  expect(calculateHourJu(input)).toMatchObject({
+    method: { id: 'zhirun-rotating' },
+    dun: 'yin', ju: 1, yuan: 'lower', juBasis: { assignedTerm: { id: 'daxue' }, intercalated: true },
+  });
 });

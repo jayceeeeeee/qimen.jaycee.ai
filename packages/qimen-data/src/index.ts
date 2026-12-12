@@ -57,3 +57,50 @@ export const heavenlyStemNames = {
   ren: { chineseName: '壬', pinyin: 'Rén' },
   gui: { chineseName: '癸', pinyin: 'Guǐ' },
 } as const;
+
+export const stars = {
+  'tian-peng': { chineseName: '天蓬', englishName: 'Grass', pinyin: 'Tiān Péng', homePalaceId: 'north' },
+  'tian-rui': { chineseName: '天芮', englishName: 'Grain', pinyin: 'Tiān Ruì', homePalaceId: 'southwest' },
+  'tian-chong': { chineseName: '天沖', englishName: 'Destructor', pinyin: 'Tiān Chōng', homePalaceId: 'east' },
+  'tian-fu': { chineseName: '天輔', englishName: 'Assistant', pinyin: 'Tiān Fǔ', homePalaceId: 'southeast' },
+  'tian-qin': { chineseName: '天禽', englishName: 'Bird', pinyin: 'Tiān Qín', homePalaceId: 'center' },
+  'tian-xin': { chineseName: '天心', englishName: 'Heart', pinyin: 'Tiān Xīn', homePalaceId: 'northwest' },
+  'tian-zhu': { chineseName: '天柱', englishName: 'Pillar', pinyin: 'Tiān Zhù', homePalaceId: 'west' },
+  'tian-ren': { chineseName: '天任', englishName: 'Ambassador', pinyin: 'Tiān Rèn', homePalaceId: 'northeast' },
+  'tian-ying': { chineseName: '天英', englishName: 'Hero', pinyin: 'Tiān Yīng', homePalaceId: 'south' },
+} as const satisfies Record<string, {
+  chineseName: string;
+  englishName: string;
+  pinyin: string;
+  homePalaceId: PalaceId;
+}>;
+
+export type StarId = keyof typeof stars;
+
+export const doors = {
+  rest: { chineseName: '休門', englishName: 'Rest', homePalaceId: 'north' },
+  life: { chineseName: '生門', englishName: 'Life', homePalaceId: 'northeast' },
+  harm: { chineseName: '傷門', englishName: 'Harm', homePalaceId: 'east' },
+  delusion: { chineseName: '杜門', englishName: 'Delusion', homePalaceId: 'southeast' },
+  scenery: { chineseName: '景門', englishName: 'Scenery', homePalaceId: 'south' },
+  death: { chineseName: '死門', englishName: 'Death', homePalaceId: 'southwest' },
+  fear: { chineseName: '驚門', englishName: 'Fear', homePalaceId: 'west' },
+  open: { chineseName: '開門', englishName: 'Open', homePalaceId: 'northwest' },
+} as const satisfies Record<string, { chineseName: string; englishName: string; homePalaceId: PalaceId }>;
+
+export type DoorId = keyof typeof doors;
+
+export const deities = {
+  chief: { chineseName: '直符', glyph: '符', englishName: 'Chief', shortName: 'Chief' },
+  snake: { chineseName: '騰蛇', glyph: '蛇', englishName: 'Surging Snake', shortName: 'Snake' },
+  moon: { chineseName: '太陰', glyph: '陰', englishName: 'Great Moon', shortName: 'Moon' },
+  harmony: { chineseName: '六合', glyph: '合', englishName: 'Six Harmony', shortName: 'Harmony' },
+  hook: { chineseName: '勾陳', glyph: '陳', englishName: 'Grappling Hook', shortName: 'Hook' },
+  phoenix: { chineseName: '朱雀', glyph: '雀', englishName: 'Red Phoenix', shortName: 'Phoenix' },
+  tiger: { chineseName: '白虎', glyph: '虎', englishName: 'White Tiger', shortName: 'Tiger' },
+  tortoise: { chineseName: '玄武', glyph: '武', englishName: 'Black Tortoise', shortName: 'Tortoise' },
+  'nine-earth': { chineseName: '九地', glyph: '地', englishName: 'Nine Earth', shortName: 'Earth' },
+  'nine-heaven': { chineseName: '九天', glyph: '天', englishName: 'Nine Heaven', shortName: 'Heaven' },
+} as const;
+
+export type DeityId = keyof typeof deities;

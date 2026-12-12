@@ -1,8 +1,8 @@
 # Qi Men calculation notes
 
-## Selected method
+## Supported methods
 
-The MVP targets **traditional Hour Qi Men, Zhi Run (置閏), with Rotating Palace (轉盤) placement**. The engine calculates the Zhi Run Ju schedule and the Earth Plate.
+The default is **traditional Hour Qi Men, Zhi Run (置閏), with Rotating Palace (轉盤) placement**. Chai Bu is also selectable for setting the Ju. Both methods use the same Earth and Heaven placement rules.
 
 | Choice | Governs | Working distinction |
 |---|---|---|
@@ -35,16 +35,31 @@ The library reports an angular accuracy target of approximately one arcminute. M
 
 The app compares term crossings using the named zone requested for the chart. The placement date follows the requested day-boundary convention. The preview uses civil midnight. The test dates use Hong Kong civil time for the book examples, which matches their printed solstice dates. The book excerpts do not establish which mode Joey Yap uses for an hour chart between 23:00 and midnight.
 
+## Implemented Chai Bu schedule
+
+The astronomical crossing selects the term. The day's Fu Tou selects the Yuan, using the same four Upper Yuan starts and three successive five-day groups. The term's longitude determines Dun and the term/Yuan table gives its Ju. Chai Bu has no intercalated block. The test for February 6, 2027 at 10:00 in Shanghai reproduces the published Lichun middle-Yuan Yang 5 configuration. A separate test checks both sides of the December 2027 crossing. [Rule and worked example](https://qimena.com/en/wiki/qimen-calculation-rules/).
+
 ## Implemented Earth Plate
 
 The engine places Wu (戊) in the Luo Shu palace matching the Ju. It places the remaining stems in order Ji, Geng, Xin, Ren, Gui, Ding, Bing and Yi. It advances through the palace numbers for Yang Dun and descends for Yin Dun, wrapping between 1 and 9. The center palace retains its own Earth stem. Tests compare all nine placements against worked Yang 5 and Yin 9 examples. [Worked Yang 5](https://qimena.com/en/wiki/qimen-calculation-rules/) · [Worked Yin 9](https://dougleschan.com/qi-men-dun-jia/plotting-hour-chart-step-by-step/).
 
+## Implemented Heaven Plate
+
+1. The hour's sexagenary decade determines the Xun Shou. The six heads Jia Zi, Jia Xu, Jia Shen, Jia Wu, Jia Chen and Jia Yin use the concealed stems Wu, Ji, Geng, Xin, Ren and Gui respectively.
+2. The native star of the Xun Shou's Earth Palace is the Chief Star. Its group moves to the Earth Palace of the hour stem. A Jia hour uses its Xun Shou's concealed stem as the hour stem for placement.
+3. Move the eight outer stars with their native Earth stems as one ring in the order 1, 8, 3, 4, 9, 2, 7, 6. The rotation offset is the difference between the source and destination indices in this ring. The same ring order applies in Yin and Yang. [Worked Yang 1](https://dcqimenacademy.com/what-is-qi-men-dun-jia/qi-men-dun-jia-chart-construction) · [Worked Yin 7](https://oracleeast.com/qimen-auspicious-door-outcome/).
+4. The implemented center-lodging convention uses Kun 2 for either a source or a destination in Center 5. Tian Qin and the center Earth stem travel with Tian Rui. Tian Qin is chief when the Xun Shou originates in Center 5. The center retains its terrestrial stem and its heavenly pair is recorded in the palace hosting Tian Rui. This convention is documented by rotating-plate sources. The supplied Joey Yap Zhi Run calendar establishes Ju dates. Correspondence with his hourly center-lodging rule still needs a worked hour chart. [Center-lodging rules](https://yzt.app/wiki/articles/qimen-zhonggong-jikun/) · [Center source and target example](https://divinationhub.tw/blog/qimen/nine-palaces/center-five.html).
+
+## Implemented door and deity plates
+
+1. **Chief Door.** Start counting in the Earth Palace of the Xun Shou's hidden stem. The number of double-hours elapsed in the Xun gives the step count. Count through all nine Luo Shu numbers, forward in Yang and backward in Yin. When the original palace or destination is Center 5, use Kun 2 to place the door on the outer ring. Keep Center 5 in the numerical count. Rotate the other doors around the same eight-palace ring by the Chief Door's resulting offset. [Rotating chart rules](https://qimena.com/en/wiki/jiugong-paipan-bushou/).
+2. **Deities.** Place Chief with the Chief Star and advance clockwise in Yang or counterclockwise in Yin. The next three are Surging Snake, Great Moon and Six Harmony. The fifth and sixth slots are Grappling Hook and Red Phoenix in Yang, White Tiger and Black Tortoise in Yin. Nine Earth and Nine Heaven complete the ring. [Spirit plate variants](https://zishuju.com/en/guide/qimen/teach/qm-shenpan).
+
+The supplied Yin 1 chart for December 12, 2026 at 07:32 UTC+1 confirms all eight doors and deities. The published Yang 6 Gui Wei board corroborates the Yang deity sequence and its names. The naming table in the user's `Data Dao Sefirot.md` supplies the door and deity labels. It contains additional correspondences beyond these display labels. [Published Yang chart](https://joeyyap.com/dlll209/FSA2024%20VIRTUAL%20ENCORE%20notes.pdf#page=3).
+
 ## Placement sequence to validate for the MVP
 
-1. **Xun Shou.** The hour's sexagenary decade identifies one of six heads. Jia Zi hides under Wu, Jia Xu under Ji, Jia Shen under Geng, Jia Wu under Xin, Jia Chen under Ren and Jia Yin under Gui.
-2. **Chief Star and Heaven Plate.** Use the Xun Shou's hidden-stem palace to identify the native chief star. Move the chief to the Earth Plate palace of the hour stem, substituting the Xun Shou's hidden stem for Jia. Rotate stars and associated Heaven stems around the outer ring. Verify how Tian Qin and the center stem travel and how to handle a center origin or destination.
-3. **Chief Door and Deities.** The Chief Door starts from the native door of the Xun Shou palace. Count the offset from the Xun head in Luo Shu order according to Dun, then rotate the door ring around the resulting anchor. Confirm the center substitution. The deity sequence starts at the placed chief star and runs in opposite directions for Yin and Yang. Confirm the deity identities for this lineage, including Gou Chen/Zhu Que versus Bai Hu/Xuan Wu.
-4. **Void, Horse and configurations.** Verify the two branches absent from the hour's Xun and the Yi Ma lookup by hour branch before projecting either onto palaces. Add relationship and configuration rules individually with cited fixtures.
+**Void, Horse and configurations.** Verify the two branches absent from the hour's Xun and the Yi Ma lookup by hour branch before projecting either onto palaces. Add relationship and configuration rules individually with cited fixtures.
 
 Traditional configurations describe a symbolic system. The [Yi Xue Xiang Shu Lun worked examples](https://zh.wikisource.org/zh-hans/%E6%98%93%E5%AD%B8%E8%B1%A1%E6%95%B8%E8%AB%96_%28%E5%9B%9B%E5%BA%AB%E5%85%A8%E6%9B%B8%E6%9C%AC%29/%E5%8D%B76) and this [modern rotating worked chart](https://divinationhub.tw/blog/qimen/classics/yanbo-diaosou-ge.html) describe placements and illustrate lineage choices.
 
