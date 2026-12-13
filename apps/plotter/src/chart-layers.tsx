@@ -1,0 +1,65 @@
+import { useId } from 'react';
+import type { ChartType, DeityPlate, DoorPlate, EarthPlate, HeavenPlate } from '@jaycee/qimen-engine';
+import { chartTypes } from './chart-scales';
+
+const palaceLayers = [
+  { id: 'earth', label: 'Earth Stem' },
+  { id: 'heaven', label: 'Heaven Stem' },
+  { id: 'stars', label: 'Stars' },
+  { id: 'doors', label: 'Doors' },
+  { id: 'deities', label: 'Deities' },
+] as const;
+
+const futureLayers = ['Seven Star Path', 'Constellation', 'Hexagram', 'Changing Yao', 'Feng Shui', 'Destiny'];
+
+export type PalaceLayer = typeof palaceLayers[number]['id'];
+export type LayerSelection = Readonly<Record<ChartType, readonly PalaceLayer[]>>;
+
+export interface ChartOverlay {
+  readonly chartType: ChartType;
+  readonly layers: readonly PalaceLayer[];
+  readonly earthPlate: EarthPlate;
+  readonly heavenPlate: HeavenPlate;
+  readonly doorPlate: DoorPlate;
+  readonly deityPlate: DeityPlate;
+}
+
+export const initialLayerSelection: LayerSelection = {
+  hour: palaceLayers.map(({ id }) => id), day: [], month: [], year: [],
+};
+
+export function LayerPicker({ selection, onChange }: {
+  readonly selection: LayerSelection;
+  readonly onChange: (chartType: ChartType, layer: PalaceLayer, checked: boolean) => void;
+}) {
+  const headingId = useId();
+  return (
+    <section className="layer-picker" aria-labelledby={headingId}>
+      <h2 id={headingId}>Fractal layers</h2>
+      <div className="layer-strip">
+        {chartTypes.map(({ id, label: scale }) => (
+          <div className="layer-group" key={id} role="group" aria-label={scale}>
+            <span className="layer-group-label">{scale}</span>
+            {palaceLayers.map(({ id: layer, label }) => (
+              <label key={layer}>
+                <input
+                  type="checkbox"
+                  aria-label={`${scale} ${label}`}
+                  checked={selection[id].includes(layer)}
+                  onChange={(event) => onChange(id, layer, event.currentTarget.checked)}
+                />
+                {label}
+              </label>
+            ))}
+          </div>
+        ))}
+        <div className="layer-group" role="group" aria-label="Future layers">
+          <span className="layer-group-label">Future</span>
+          {futureLayers.map((label) => (
+            <label key={label}><input type="checkbox" disabled />{label}</label>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}

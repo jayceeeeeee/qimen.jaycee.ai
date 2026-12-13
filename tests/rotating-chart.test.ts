@@ -6,6 +6,7 @@ import { palaces, southUpPalaceRows } from '@jaycee/qimen-data';
 import { calculatePeriodLuckPlate, calculateRotatingChart } from '@jaycee/qimen-engine';
 import type { ChartType, RotatingChartInput } from '@jaycee/qimen-engine';
 import { PalaceChart } from '../apps/plotter/src/palace-chart';
+import { initialLayerSelection, LayerPicker } from '../apps/plotter/src/chart-layers';
 
 const calendar = { clock: 'civil', dayBoundary: 'midnight' } as const;
 const timeZone = 'Asia/Hong_Kong';
@@ -119,7 +120,8 @@ it('preserves the Sephirot while plotting different dates, methods and chart typ
     const result = calculateRotatingChart(input);
     juValues.add(result.structure.ju);
     expect(palaces.map(({ sephirah }) => sephirah)).toEqual(expected);
-    const html = renderToStaticMarkup(createElement(PalaceChart, result));
+    const overlay = { ...result, chartType: input.chartType, layers: initialLayerSelection.hour };
+    const html = renderToStaticMarkup(createElement(PalaceChart, { overlays: [overlay] }));
     const [board, details] = html.split('<aside');
     expect(html).not.toMatch(/Period Luck|元星/u);
     expect(board).not.toContain('Geburah');
@@ -127,4 +129,30 @@ it('preserves the Sephirot while plotting different dates, methods and chart typ
     expect(result.periodLuckPlate.center).toBe(result.structure.ju);
   }
   expect(juValues.size).toBeGreaterThan(1);
+});
+
+it('offers five independent layer controls per chart and previews future layers', () => {
+  const html = renderToStaticMarkup(createElement(LayerPicker, { selection: initialLayerSelection, onChange: () => {} }));
+  expect(html).toContain('class="layer-strip"');
+  expect(html).not.toContain('<table');
+  expect(html.match(/aria-label="(?:Hour|Day|Month|Year) [^"]*"/g)).toHaveLength(20);
+  expect(html.match(/checked=""/g)).toHaveLength(5);
+  expect(html).toMatch(/<input type="checkbox" disabled=""\/>Seven Star Path/u);
+});
+
+it('superposes only the selected layers of each timeframe', () => {
+  const date = '2026-12-12T07:32';
+  const html = renderToStaticMarkup(createElement(PalaceChart, { overlays: [
+    { ...chart('hour', date), chartType: 'hour', layers: ['earth'] },
+    { ...chart('day', date), chartType: 'day', layers: ['doors'] },
+  ] }));
+  const [board, details] = html.split('<aside');
+  expect(board.match(/data-chart-type="hour"/g)).toHaveLength(9);
+  expect(board.match(/data-chart-type="day"/g)).toHaveLength(8);
+  expect(board).not.toContain('palace-stars');
+  expect(board).not.toContain('palace-deity');
+  expect(board).not.toContain('palace-layer-heaven');
+  expect(details).toContain('<h4>Hour</h4>');
+  expect(details).toContain('<dt>Earth stem</dt>');
+  expect(details).not.toContain('Center stem on the Heaven plate');
 });

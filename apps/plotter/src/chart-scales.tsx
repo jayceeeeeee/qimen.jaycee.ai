@@ -1,15 +1,15 @@
-import { useId } from 'react';
 import type { EarthlyBranch } from '@jaycee/calendar';
 import { elementNames, heavenlyStemNames } from '@jaycee/qimen-data';
-import type { ChartType, FourPillars as Pillars } from '@jaycee/qimen-engine';
+import type { FourPillars as Pillars } from '@jaycee/qimen-engine';
+import { MetadataItem } from './chart-metadata';
 
 const pillarsOrder = [
-  { id: 'year', label: 'Year', chinese: '年' },
-  { id: 'month', label: 'Month', chinese: '月' },
-  { id: 'day', label: 'Day', chinese: '日' },
-  { id: 'hour', label: 'Hour', chinese: '時' },
+  { id: 'year', label: 'Year' },
+  { id: 'month', label: 'Month' },
+  { id: 'day', label: 'Day' },
+  { id: 'hour', label: 'Hour' },
 ] as const;
-const chartOrder = [...pillarsOrder].reverse();
+export const chartTypes = [...pillarsOrder].reverse();
 
 const branches = {
   zi: { chinese: '子', animal: 'Rat' }, chou: { chinese: '丑', animal: 'Ox' },
@@ -20,45 +20,14 @@ const branches = {
   xu: { chinese: '戌', animal: 'Dog' }, hai: { chinese: '亥', animal: 'Pig' },
 } as const satisfies Record<EarthlyBranch, { chinese: string; animal: string }>;
 
-export function ChartTypePicker({ active, select }: {
-  readonly active: ChartType;
-  readonly select: (id: ChartType) => void;
-}) {
-  return (
-    <div className="chart-type-picker" role="group" aria-label="Chart type">
-      {chartOrder.map(({ id, label, chinese }) => (
-        <button type="button" key={id} aria-pressed={id === active} onClick={() => select(id)}>
-          <span>{label}</span>
-          <span lang="zh-Hant">{chinese}</span>
-        </button>
-      ))}
-    </div>
-  );
-}
-
 export function FourPillars({ pillars }: { readonly pillars: Pillars }) {
-  const headingId = useId();
-  return (
-    <section className="four-pillars" aria-labelledby={headingId}>
-      <h2 id={headingId}>Four pillars <span lang="zh-Hant">四柱</span></h2>
-      <dl className="pillar-cards">
-        {pillarsOrder.map(({ id, label }) => {
-          const pillar = pillars[id];
-          const stem = heavenlyStemNames[pillar.stem];
-          const branch = branches[pillar.branch];
-          const pinyin = [pillar.stem, pillar.branch].map((word) => word[0].toUpperCase() + word.slice(1)).join(' ');
-          return (
-            <div className="pillar-card" key={id}>
-              <dt>{label}</dt>
-              <dd>
-                <span className="pillar-glyphs" lang="zh-Hant">{stem.chineseName}{branch.chinese}</span>
-                <span className="pillar-name">{pinyin}</span>
-                <span className="pillar-translation">{elementNames[stem.element]} {branch.animal}</span>
-              </dd>
-            </div>
-          );
-        })}
-      </dl>
-    </section>
-  );
+  return pillarsOrder.map(({ id, label }) => {
+    const pillar = pillars[id];
+    const stem = heavenlyStemNames[pillar.stem];
+    const branch = branches[pillar.branch];
+    const pinyin = [pillar.stem, pillar.branch].map((word) => word[0].toUpperCase() + word.slice(1)).join(' ');
+    return (
+      <MetadataItem key={id} label={label} chinese={stem.chineseName + branch.chinese} text={`${pinyin} · ${elementNames[stem.element]} ${branch.animal}`} />
+    );
+  });
 }

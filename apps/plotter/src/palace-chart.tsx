@@ -1,7 +1,8 @@
 import { useId, useState } from 'react';
 import { deities, doors, elementNames, heavenlyStemNames, palaces, southUpPalaceRows, stars } from '@jaycee/qimen-data';
 import type { PalaceId } from '@jaycee/qimen-data';
-import type { DeityPlate, DoorPlate, EarthPlate, HeavenPlate, PlateStem } from '@jaycee/qimen-engine';
+import type { PlateStem } from '@jaycee/qimen-engine';
+import type { ChartOverlay } from './chart-layers';
 
 const southUpPalaces = southUpPalaceRows.flat().map(
   (id) => palaces.find((palace) => palace.id === id)!,
@@ -23,10 +24,17 @@ function StemSymbols({ stems }: { readonly stems: readonly PlateStem[] }) {
   );
 }
 
-function PalaceSymbol({ glyph, label }: { readonly glyph: string; readonly label: string }) {
+function PalaceSymbol({ glyph, label, hosted }: {
+  readonly glyph: string;
+  readonly label: string;
+  readonly hosted?: { readonly glyph: string; readonly label: string };
+}) {
   return (
     <span className="palace-symbol">
-      <span className="palace-symbol-glyph" lang="zh-Hant">{glyph}</span>
+      <span className="palace-symbol-glyph" lang="zh-Hant">
+        {glyph}
+        {hosted && <sup className="palace-hosted-star" title={hosted.label}>{hosted.glyph}</sup>}
+      </span>
       <span>{label}</span>
     </span>
   );
@@ -37,20 +45,132 @@ function StemDetail({ id }: { readonly id: PlateStem }) {
   return <><span lang="zh-Hant">{chineseName}</span> {pinyin} · {elementNames[element]}</>;
 }
 
-export function PalaceChart({ earthPlate, heavenPlate, doorPlate, deityPlate }: {
-  readonly earthPlate: EarthPlate;
-  readonly heavenPlate: HeavenPlate;
-  readonly doorPlate: DoorPlate;
-  readonly deityPlate: DeityPlate;
+function visibleSymbols({ layers, earthPlate, heavenPlate, doorPlate, deityPlate }: ChartOverlay, id: PalaceId) {
+  return {
+    earthStem: layers.includes('earth') ? earthPlate[id] : undefined,
+    heavenStems: layers.includes('heaven') ? heavenPlate.palaces[id].heavenStems : undefined,
+    starIds: layers.includes('stars') ? heavenPlate.palaces[id].starIds : [],
+    doorId: layers.includes('doors') ? doorPlate.palaces[id] : null,
+    deityId: layers.includes('deities') ? deityPlate[id] : null,
+  };
+}
+
+function palaceDescription(overlay: ChartOverlay, id: PalaceId) {
+  const { earthStem, heavenStems, starIds, doorId, deityId } = visibleSymbols(overlay, id);
+  const heavenNames = heavenStems?.map((stem) => heavenlyStemNames[stem].pinyin).join(', ');
+  const hostNote = id === overlay.heavenPlate.centerHostPalaceId ? ', includes the stem from Center 5' : '';
+  return [
+    heavenStems && `Heaven ${heavenNames || 'lodged with Grain'}${hostNote}.`,
+    earthStem && `Earth ${heavenlyStemNames[earthStem].pinyin}.`,
+    starIds.length > 0 && `${starIds.length > 1 ? 'Stars' : 'Star'} ${starIds.map((star) => stars[star].englishName).join(', ')}.`,
+    doorId && `Door ${doors[doorId].englishName}.`,
+    deityId && `Deity ${deities[deityId].englishName}.`,
+  ].filter(Boolean).join(' ');
+}
+
+function PalaceSlots({ overlays, palaceId }: {
+  readonly overlays: readonly ChartOverlay[];
+  readonly palaceId: PalaceId;
 }) {
+  const placements = overlays.map((overlay) => {
+    const { earthStem, heavenStems, starIds, doorId, deityId } = visibleSymbols(overlay, palaceId);
+    const [mainStarId, hostedStarId] = starIds;
+    const hostedStar = hostedStarId ? stars[hostedStarId] : undefined;
+    return {
+      chartType: overlay.chartType,
+      heaven: heavenStems?.length ? <StemSymbols stems={heavenStems} /> : null,
+      stars: mainStarId && (
+        <PalaceSymbol
+          glyph={stars[mainStarId].chineseName.slice(1)}
+          label={stars[mainStarId].englishName}
+          {...(hostedStar && { hosted: { glyph: hostedStar.chineseName.slice(1), label: hostedStar.englishName } })}
+        />
+      ),
+      deity: deityId && <PalaceSymbol glyph={deities[deityId].glyph} label={deities[deityId].shortName} />,
+      earth: earthStem && <StemSymbols stems={[earthStem]} />,
+      door: doorId && <PalaceSymbol glyph={doors[doorId].chineseName.slice(0, 1)} label={doors[doorId].englishName} />,
+    };
+  });
+  const slots = [
+    { key: 'heaven', className: 'palace-layer palace-layer-heaven' },
+    { key: 'stars', className: 'palace-stars' },
+    { key: 'deity', className: 'palace-deity' },
+    { key: 'earth', className: 'palace-layer palace-layer-earth' },
+    { key: 'door', className: 'palace-door' },
+  ] as const;
+  return slots.map(({ key, className }) => {
+    const entries = placements.flatMap(({ chartType, [key]: content }) =>
+      content ? [{ chartType, content }] : [],
+    );
+    if (!entries.length) return null;
+    return (
+      <span className={className} key={key}>
+        {overlays.length === 1 ? entries[0].content : entries.map(({ chartType, content }) => (
+          <span className="palace-overlay-entry" key={chartType} data-chart-type={chartType}>
+            <small title={chartType}>{chartType[0].toUpperCase()}</small>
+            {content}
+          </span>
+        ))}
+      </span>
+    );
+  });
+}
+
+function PalaceLayerDetails({ overlay, palaceId }: { readonly overlay: ChartOverlay; readonly palaceId: PalaceId }) {
+  const { earthPlate, heavenPlate, doorPlate } = overlay;
+  const { earthStem, heavenStems, starIds, doorId, deityId } = visibleSymbols(overlay, palaceId);
+  const centerHost = southUpPalaces.find(({ id }) => id === heavenPlate.centerHostPalaceId)!;
+  return (
+    <>
+      {earthStem && <div><dt>Earth stem</dt><dd><StemDetail id={earthStem} /></dd></div>}
+      {heavenStems && (
+        <div className="palace-detail-wide">
+          <dt>{palaceId === 'center'
+            ? 'Center stem on the Heaven plate'
+            : heavenStems.length > 1 ? 'Heaven stems' : 'Heaven stem'}</dt>
+          {heavenStems.length
+            ? heavenStems.map((id) => (
+              <dd key={id}>
+                <StemDetail id={id} />
+                {id === earthPlate.center && ' · From Center 5'}
+              </dd>
+            ))
+            : <dd>Lodged in palace {centerHost.luoShuNumber} · {centerHost.englishName}</dd>}
+        </div>
+      )}
+      {starIds.length > 0 && (
+        <div className="palace-detail-wide">
+          <dt>{starIds.length > 1 ? 'Stars' : 'Star'}</dt>
+          {starIds.map((id) => (
+            <dd key={id}>
+              <span lang="zh-Hant">{stars[id].chineseName}</span> {stars[id].englishName} <small>({stars[id].pinyin})</small>
+              {id === heavenPlate.chiefStar.entityId && ' · Chief'}
+            </dd>
+          ))}
+        </div>
+      )}
+      {doorId && (
+        <div>
+          <dt>{doorPlate.chiefDoor.palaceId === palaceId ? 'Chief door' : 'Door'}</dt>
+          <dd><span lang="zh-Hant">{doors[doorId].chineseName}</span> {doors[doorId].englishName}</dd>
+        </div>
+      )}
+      {deityId && (
+        <div>
+          <dt>Deity</dt>
+          <dd><span lang="zh-Hant">{deities[deityId].chineseName}</span> {deities[deityId].englishName}</dd>
+        </div>
+      )}
+    </>
+  );
+}
+
+export function PalaceChart({ overlays }: { readonly overlays: readonly ChartOverlay[] }) {
   const headingId = useId();
   const detailsId = useId();
   const [selectedId, select] = useState<PalaceId>('center');
   const selected = southUpPalaces.find(({ id }) => id === selectedId)!;
-  const selectedHeaven = heavenPlate.palaces[selectedId];
-  const selectedDoorId = doorPlate.palaces[selectedId];
-  const selectedDeityId = deityPlate[selectedId];
-  const centerHost = southUpPalaces.find(({ id }) => id === heavenPlate.centerHostPalaceId)!;
+  const multipleCharts = overlays.length > 1;
 
   return (
     <section className="palace-chart" aria-labelledby={headingId}>
@@ -63,16 +183,11 @@ export function PalaceChart({ earthPlate, heavenPlate, doorPlate, deityPlate }: 
           <div className="compass-label">South</div>
           <div className="palace-grid">
             {southUpPalaces.map((palace) => {
-              const stem = heavenlyStemNames[earthPlate[palace.id]];
-              const { heavenStems, starIds } = heavenPlate.palaces[palace.id];
-              const heavenNames = heavenStems.map((id) => heavenlyStemNames[id].pinyin).join(', ');
-              const isCenterHost = palace.id === heavenPlate.centerHostPalaceId;
-              const starNames = starIds.map((id) => stars[id].englishName).join(', ');
-              const starLabel = starIds.length > 1 ? 'Stars' : 'Star';
-              const doorId = doorPlate.palaces[palace.id];
-              const deityId = deityPlate[palace.id];
-              const door = doorId && doors[doorId];
-              const deity = deityId && deities[deityId];
+              const label = [`Palace ${palace.luoShuNumber}, ${palace.englishName}.`];
+              for (const overlay of overlays) {
+                const description = palaceDescription(overlay, palace.id);
+                if (description) label.push(multipleCharts ? `${overlay.chartType}. ${description}` : description);
+              }
               return (
                 <button
                   type="button"
@@ -80,7 +195,7 @@ export function PalaceChart({ earthPlate, heavenPlate, doorPlate, deityPlate }: 
                   data-element={palace.element}
                   data-palace={palace.id}
                   key={palace.id}
-                  aria-label={`Palace ${palace.luoShuNumber}, ${palace.englishName}. Heaven ${heavenNames || 'lodged with Grain'}${isCenterHost ? ', includes the stem from Center 5' : ''}. Earth ${stem.pinyin}.${starNames ? ` ${starLabel} ${starNames}.` : ''}${door ? ` Door ${door.englishName}.` : ''}${deity ? ` Deity ${deity.englishName}.` : ''}`}
+                  aria-label={label.join(' ')}
                   aria-pressed={selectedId === palace.id}
                   aria-controls={detailsId}
                   onClick={() => select(palace.id)}
@@ -89,31 +204,7 @@ export function PalaceChart({ earthPlate, heavenPlate, doorPlate, deityPlate }: 
                     <span>{palace.direction === 'center' ? 'Center' : palace.direction} · <span lang="zh-Hant">{palace.chineseName}</span></span>
                     <span>{palace.luoShuNumber}</span>
                   </span>
-                  {heavenStems.length > 0 && (
-                    <span className="palace-layer palace-layer-heaven">
-                      <StemSymbols stems={heavenStems} />
-                    </span>
-                  )}
-                  {starIds.length > 0 && (
-                    <span className="palace-stars">
-                      {starIds.map((id) => (
-                        <PalaceSymbol key={id} glyph={stars[id].chineseName.slice(1)} label={stars[id].englishName} />
-                      ))}
-                    </span>
-                  )}
-                  {deity && (
-                    <span className="palace-deity">
-                      <PalaceSymbol glyph={deity.glyph} label={deity.shortName} />
-                    </span>
-                  )}
-                  <span className="palace-layer palace-layer-earth">
-                    <StemSymbols stems={[earthPlate[palace.id]]} />
-                  </span>
-                  {door && (
-                    <span className="palace-door">
-                      <PalaceSymbol glyph={door.chineseName.slice(0, 1)} label={door.englishName} />
-                    </span>
-                  )}
+                  <PalaceSlots overlays={overlays} palaceId={palace.id} />
                 </button>
               );
             })}
@@ -127,44 +218,18 @@ export function PalaceChart({ earthPlate, heavenPlate, doorPlate, deityPlate }: 
             <div><dt>Palace element</dt><dd>{elementNames[selected.element]}</dd></div>
             {selected.trigram && <div><dt>Trigram</dt><dd>{selected.pinyin}</dd></div>}
             <div><dt>Sephirah</dt><dd>{selected.sephirah}</dd></div>
-            <div><dt>Earth stem</dt><dd><StemDetail id={earthPlate[selectedId]} /></dd></div>
-            <div className="palace-detail-wide">
-              <dt>{selectedId === 'center'
-                ? 'Center stem on the Heaven plate'
-                : selectedHeaven.heavenStems.length > 1 ? 'Heaven stems' : 'Heaven stem'}</dt>
-              {selectedHeaven.heavenStems.length
-                ? selectedHeaven.heavenStems.map((id) => (
-                  <dd key={id}>
-                    <StemDetail id={id} />
-                    {id === earthPlate.center && ' · From Center 5'}
-                  </dd>
-                ))
-                : <dd>Lodged in palace {centerHost.luoShuNumber} · {centerHost.englishName}</dd>}
-            </div>
-            {selectedHeaven.starIds.length > 0 && (
-              <div className="palace-detail-wide">
-                <dt>{selectedHeaven.starIds.length > 1 ? 'Stars' : 'Star'}</dt>
-                {selectedHeaven.starIds.map((id) => (
-                  <dd key={id}>
-                    <span lang="zh-Hant">{stars[id].chineseName}</span> {stars[id].englishName} <small>({stars[id].pinyin})</small>
-                    {id === heavenPlate.chiefStar.entityId && ' · Chief'}
-                  </dd>
-                ))}
-              </div>
-            )}
-            {selectedDoorId && (
-              <div>
-                <dt>{doorPlate.chiefDoor.palaceId === selectedId ? 'Chief door' : 'Door'}</dt>
-                <dd><span lang="zh-Hant">{doors[selectedDoorId].chineseName}</span> {doors[selectedDoorId].englishName}</dd>
-              </div>
-            )}
-            {selectedDeityId && (
-              <div>
-                <dt>Deity</dt>
-                <dd><span lang="zh-Hant">{deities[selectedDeityId].chineseName}</span> {deities[selectedDeityId].englishName}</dd>
-              </div>
-            )}
+            {overlays.length === 1 && <PalaceLayerDetails overlay={overlays[0]} palaceId={selectedId} />}
           </dl>
+          {multipleCharts && overlays.map((overlay) => {
+            const id = overlay.chartType;
+            if (!palaceDescription(overlay, selectedId)) return null;
+            return (
+              <section className="palace-chart-details" key={id}>
+                <h4>{id[0].toUpperCase() + id.slice(1)}</h4>
+                <dl><PalaceLayerDetails overlay={overlay} palaceId={selectedId} /></dl>
+              </section>
+            );
+          })}
         </aside>
       </div>
     </section>

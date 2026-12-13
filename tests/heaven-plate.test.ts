@@ -11,14 +11,17 @@ import type { Pillar } from '@jaycee/calendar';
 import { PalaceChart } from '../apps/plotter/src/palace-chart';
 import { ChartMetadata } from '../apps/plotter/src/chart-metadata';
 import { FourPillars } from '../apps/plotter/src/chart-scales';
+import { initialLayerSelection } from '../apps/plotter/src/chart-layers';
 
 function renderChart({ earthPlate, heavenPlate, dun, hour }: {
   earthPlate: EarthPlate; heavenPlate: HeavenPlate; dun: Dun; hour: Pillar;
 }) {
   return renderToStaticMarkup(createElement(PalaceChart, {
-    earthPlate, heavenPlate,
-    doorPlate: calculateDoorPlate(dun, hour, heavenPlate),
-    deityPlate: calculateDeityPlate(dun, heavenPlate.chiefStar.palaceId),
+    overlays: [{
+      chartType: 'hour', layers: initialLayerSelection.hour, earthPlate, heavenPlate,
+      doorPlate: calculateDoorPlate(dun, hour, heavenPlate),
+      deityPlate: calculateDeityPlate(dun, heavenPlate.chiefStar.palaceId),
+    }],
   }));
 }
 
@@ -123,7 +126,7 @@ it('updates the visible Heaven Plate across a double-hour while Earth stays put'
   expect(html.match(/class="palace-tile"/g)).toHaveLength(9);
   expect(html.match(/class="palace-layer palace-layer-heaven"/g)).toHaveLength(8);
   expect(html.match(/class="palace-layer palace-layer-earth"/g)).toHaveLength(9);
-  expect(html).toContain('>禽</span><span>Bird</span>');
+  expect(html).toContain('芮<sup class="palace-hosted-star" title="Bird">禽</sup></span><span>Grain</span>');
 });
 
 it('matches the supplied December 12, 2026 07:32 UTC+1 chart across all nine palaces', () => {
@@ -184,13 +187,11 @@ it('matches the supplied December 12, 2026 07:32 UTC+1 chart across all nine pal
   const { civilTime, day, hour } = reading.calendar;
   const pillars = { ...calculateYearMonthPillars(civilTime.instant), day, hour };
   const pillarCards = renderToStaticMarkup(createElement(FourPillars, { pillars }));
-  expect(pillarCards).toContain('丙午</span><span class="pillar-name">Bing Wu');
-  expect(pillarCards).toContain('Bing Wu</span><span class="pillar-translation">Fire Horse');
-  expect(pillarCards).toContain('庚子</span><span class="pillar-name">Geng Zi');
-  expect(pillarCards).toContain('庚申</span><span class="pillar-name">Geng Shen');
-  expect(pillarCards.match(/class="pillar-card"><dt>/g)).toHaveLength(4);
-  expect(pillarCards).toContain('庚辰</span><span class="pillar-name">Geng Chen');
-  expect(pillarCards).toContain('Geng Chen</span><span class="pillar-translation">Metal Dragon');
+  expect(pillarCards).toContain('丙午</span><span>Bing Wu · Fire Horse');
+  expect(pillarCards).toContain('庚子</span><span>Geng Zi');
+  expect(pillarCards).toContain('庚申</span><span>Geng Shen');
+  expect(pillarCards).toContain('<dt>Year</dt>');
+  expect(pillarCards).toContain('庚辰</span><span>Geng Chen · Metal Dragon');
 });
 
 it('matches the published Joey Yap Yang 6 Gui Wei board for doors and deities', () => {

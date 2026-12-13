@@ -17,7 +17,7 @@ function capitalize(word: string) {
   return word.charAt(0).toUpperCase() + word.slice(1);
 }
 
-function MetadataItem({ label, text, chinese }: {
+export function MetadataItem({ label, text, chinese }: {
   readonly label: string;
   readonly text: string;
   readonly chinese?: string;
@@ -48,21 +48,20 @@ function chartInterval(reading: ChartJu) {
   ).join(' – ');
 }
 
-export function ChartMetadata({ reading }: { readonly reading: ChartJu }) {
-  const { dun, ju, yuan, calendar, chartType } = reading;
+export function ChartMetadata({ reading, prefix = '' }: { readonly reading: ChartJu; readonly prefix?: string }) {
+  const { dun, ju, yuan, chartType } = reading;
   const juBasis = chartType === 'hour' ? reading.juBasis : undefined;
   const term = juBasis?.assignedTerm.id;
   const method = chartType === 'hour'
     ? reading.method.id === defaultHourMethod ? 'Zhi Run' : 'Chai Bu'
     : 'San Yuan';
   return (
-    <dl className="chart-metadata">
-      <MetadataItem label="Ju" text={`${capitalize(dun)} Dun ${ju}`} chinese={`${dun === 'yin' ? '陰' : '陽'}遁${juCharacters[ju]}局`} />
-      <MetadataItem label="Yuan" text={capitalize(yuan) + (juBasis?.intercalated ? ' · Intercalated' : '')} chinese={yuanCharacters[yuan]} />
-      {term && <MetadataItem label="Solar term" text={capitalize(term)} chinese={termCharacters[term]} />}
-      <MetadataItem label="Time zone" text={`UTC${calendar.civilTime.utcOffset}`} />
+    <>
+      <MetadataItem label={`${prefix}Ju`} text={`${capitalize(dun)} Dun ${ju}`} chinese={`${dun === 'yin' ? '陰' : '陽'}遁${juCharacters[ju]}局`} />
+      <MetadataItem label={`${prefix}Yuan`} text={capitalize(yuan) + (juBasis?.intercalated ? ' · Intercalated' : '')} chinese={yuanCharacters[yuan]} />
+      {term && <MetadataItem label={`${prefix}Solar term`} text={capitalize(term)} chinese={termCharacters[term]} />}
       <MetadataItem label={chartType === 'day' ? 'Chart date' : `${capitalize(chartType)} interval`} text={chartInterval(reading)} />
-      <MetadataItem label="Method" text={`Rotating plate · ${method}`} />
-    </dl>
+      <MetadataItem label={`${prefix}Method`} text={`Rotating plate · ${method}`} />
+    </>
   );
 }

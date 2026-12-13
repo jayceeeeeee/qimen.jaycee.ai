@@ -5,8 +5,10 @@ import { resolveCivilTime } from '@jaycee/calendar';
 import type { CivilTimeInput } from '@jaycee/calendar';
 import { calculateRotatingChart } from '@jaycee/qimen-engine';
 import type { ChartType } from '@jaycee/qimen-engine';
-import { ChartMetadata } from './chart-metadata';
-import { ChartTypePicker, FourPillars } from './chart-scales';
+import { ChartMetadata, MetadataItem } from './chart-metadata';
+import { chartTypes, FourPillars } from './chart-scales';
+import { initialLayerSelection, LayerPicker } from './chart-layers';
+import type { LayerSelection, PalaceLayer } from './chart-layers';
 import { PalaceChart } from './palace-chart';
 import { timeZoneGroups } from './time-zone-options';
 import './style.css';
@@ -18,7 +20,7 @@ function currentTimeInZone(timeZone: string) {
 }
 
 function CalendarPreview() {
-  const [chartScale, setChartScale] = useState<ChartType>('hour');
+  const [selection, setSelection] = useState<LayerSelection>(initialLayerSelection);
   const [initialTime] = useState(() => currentTimeInZone(Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'));
   const [submittedTime, submitChart] = useState<CivilTimeInput>({
     instant: initialTime.instant, timeZone: initialTime.timeZone,
@@ -29,18 +31,31 @@ function CalendarPreview() {
     () => timeZoneGroups(dateTimeDraft || initialTime.localDateTime, initialTime.timeZone),
     [dateTimeDraft, initialTime],
   );
-  const { reading, error } = useMemo(() => {
+  const charts = useMemo(() => chartTypes.map(({ id: chartType, label }) => {
     try {
       const reading = calculateRotatingChart({
-        chartType: chartScale,
+        chartType,
         time: submittedTime,
         calendar: { clock: 'civil', dayBoundary: 'midnight' },
       });
-      return { reading };
+      return { chartType, label, reading };
     } catch (reason) {
-      return { error: reason instanceof Error ? reason.message : String(reason) };
+      return { chartType, label, error: reason instanceof Error ? reason.message : String(reason) };
     }
-  }, [chartScale, submittedTime]);
+  }), [submittedTime]);
+  const referenceChart = charts.find(({ reading }) => reading)?.reading;
+  const visibleCharts = charts.filter(({ chartType }) => selection[chartType].length > 0);
+  const overlays = visibleCharts.flatMap(({ chartType, reading }) =>
+    reading ? [{ ...reading, chartType, layers: selection[chartType] }] : [],
+  );
+  const errors = Array.from(new Set((referenceChart ? visibleCharts : charts).flatMap(({ error }) => error ? [error] : [])));
+
+  function changeLayer(chartType: ChartType, layer: PalaceLayer, checked: boolean) {
+    setSelection((current) => ({
+      ...current,
+      [chartType]: checked ? [...current[chartType], layer] : current[chartType].filter((id) => id !== layer),
+    }));
+  }
 
   function update(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -58,7 +73,6 @@ function CalendarPreview() {
       <header>
         <h1>Jaycee Qi Men</h1>
       </header>
-      <ChartTypePicker active={chartScale} select={setChartScale} />
       <form className="chart-controls" onSubmit={update}>
         <label className="chart-field">
           Local date and time
@@ -87,22 +101,22 @@ function CalendarPreview() {
         </div>
       </form>
       <section aria-live="polite">
-        {error && <p role="alert">{error}</p>}
-        {reading && (
-          <>
-            <FourPillars pillars={reading.pillars} />
-            <ChartMetadata reading={reading.structure} />
-          </>
+        {errors.map((error) => <p role="alert" key={error}>{error}</p>)}
+        {referenceChart && (
+          <section className="chart-info" aria-labelledby="chart-info-heading">
+            <h2 id="chart-info-heading">Chart Infos</h2>
+            <dl className="chart-metadata">
+              <FourPillars pillars={referenceChart.pillars} />
+              {visibleCharts.map(({ chartType, label, reading }) => reading && (
+                <ChartMetadata key={chartType} reading={reading.structure} prefix={visibleCharts.length > 1 ? `${label} ` : ''} />
+              ))}
+              <MetadataItem label="Time zone" text={`UTC${referenceChart.structure.calendar.civilTime.utcOffset}`} />
+            </dl>
+          </section>
         )}
       </section>
-      {reading && (
-        <PalaceChart
-          earthPlate={reading.earthPlate}
-          heavenPlate={reading.heavenPlate}
-          doorPlate={reading.doorPlate}
-          deityPlate={reading.deityPlate}
-        />
-      )}
+      <LayerPicker selection={selection} onChange={changeLayer} />
+      {referenceChart && <PalaceChart overlays={overlays} />}
     </main>
   );
 }
