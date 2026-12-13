@@ -78,6 +78,7 @@ function PalaceSlots({ overlays, palaceId }: {
     const hostedStar = hostedStarId ? stars[hostedStarId] : undefined;
     return {
       chartType: overlay.chartType,
+      source: overlay.source,
       heaven: heavenStems?.length ? <StemSymbols stems={heavenStems} /> : null,
       stars: mainStarId && (
         <PalaceSymbol
@@ -99,15 +100,15 @@ function PalaceSlots({ overlays, palaceId }: {
     { key: 'door', className: 'palace-door' },
   ] as const;
   return slots.map(({ key, className }) => {
-    const entries = placements.flatMap(({ chartType, [key]: content }) =>
-      content ? [{ chartType, content }] : [],
+    const entries = placements.flatMap(({ chartType, source, [key]: content }) =>
+      content ? [{ chartType, source, content }] : [],
     );
     if (!entries.length) return null;
     return (
       <span className={className} key={key}>
-        {overlays.length === 1 ? entries[0].content : entries.map(({ chartType, content }) => (
-          <span className="palace-overlay-entry" key={chartType} data-chart-type={chartType}>
-            <small title={chartType}>{chartType[0].toUpperCase()}</small>
+        {overlays.length === 1 && !entries[0].source ? entries[0].content : entries.map(({ chartType, source, content }) => (
+          <span className="palace-overlay-entry" key={source?.id ?? chartType} data-chart-type={chartType}>
+            <small title={source?.name ?? chartType}>{source?.marker ?? chartType[0].toUpperCase()}</small>
             {content}
           </span>
         ))}
@@ -170,7 +171,7 @@ export function PalaceChart({ overlays }: { readonly overlays: readonly ChartOve
   const detailsId = useId();
   const [selectedId, select] = useState<PalaceId>('center');
   const selected = southUpPalaces.find(({ id }) => id === selectedId)!;
-  const multipleCharts = overlays.length > 1;
+  const describeSources = overlays.length > 1 || Boolean(overlays[0]?.source);
 
   return (
     <section className="palace-chart" aria-labelledby={headingId}>
@@ -186,7 +187,7 @@ export function PalaceChart({ overlays }: { readonly overlays: readonly ChartOve
               const label = [`Palace ${palace.luoShuNumber}, ${palace.englishName}.`];
               for (const overlay of overlays) {
                 const description = palaceDescription(overlay, palace.id);
-                if (description) label.push(multipleCharts ? `${overlay.chartType}. ${description}` : description);
+                if (description) label.push(describeSources ? `${overlay.source?.name ?? overlay.chartType}. ${description}` : description);
               }
               return (
                 <button
@@ -218,14 +219,14 @@ export function PalaceChart({ overlays }: { readonly overlays: readonly ChartOve
             <div><dt>Palace element</dt><dd>{elementNames[selected.element]}</dd></div>
             {selected.trigram && <div><dt>Trigram</dt><dd>{selected.pinyin}</dd></div>}
             <div><dt>Sephirah</dt><dd>{selected.sephirah}</dd></div>
-            {overlays.length === 1 && <PalaceLayerDetails overlay={overlays[0]} palaceId={selectedId} />}
+            {overlays.length === 1 && !describeSources && <PalaceLayerDetails overlay={overlays[0]} palaceId={selectedId} />}
           </dl>
-          {multipleCharts && overlays.map((overlay) => {
+          {describeSources && overlays.map((overlay) => {
             const id = overlay.chartType;
             if (!palaceDescription(overlay, selectedId)) return null;
             return (
-              <section className="palace-chart-details" key={id}>
-                <h4>{id[0].toUpperCase() + id.slice(1)}</h4>
+              <section className="palace-chart-details" key={overlay.source?.id ?? id}>
+                <h4>{overlay.source ? `${overlay.source.marker} · ${overlay.source.name}` : id[0].toUpperCase() + id.slice(1)}</h4>
                 <dl><PalaceLayerDetails overlay={overlay} palaceId={selectedId} /></dl>
               </section>
             );

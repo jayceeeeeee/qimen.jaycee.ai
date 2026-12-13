@@ -7,7 +7,39 @@
 body { margin: 0; }
 main { max-width: 57rem; margin: auto; padding: 3rem 1.25rem; }
 h1 { margin: 0; font: 400 clamp(2.4rem, 8vw, 4.2rem) Georgia, serif; }
-main > header { margin-bottom: 1.5rem; }
+main > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: 1.5rem; }
+.account { position: relative; margin-inline-start: auto; font-size: .9rem; }
+.account-panel {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-start: calc(100% + .4rem);
+  z-index: 3;
+  width: min(17rem, calc(100vw - 5rem));
+  padding: .8rem;
+  border: 1px solid #d5dacd;
+  border-radius: .6rem;
+  background: #fdfcf8;
+  box-shadow: 0 .3rem .9rem #234c3a20;
+}
+.account-panel form, .account-panel label { display: grid; gap: .4rem; }
+.account-panel form { gap: .7rem; }
+.account-panel input { min-width: 0; padding: .5rem; border: 1px solid #718477; border-radius: .35rem; font: inherit; }
+.account-panel p { margin: .55rem 0 0; overflow-wrap: anywhere; }
+.account-panel .account-email { margin: 0 0 .6rem; }
+.account-switch { background: #fdfcf8; color: #234c3a; }
+.saved-charts { padding: .65rem .8rem; border: 1px solid #d5dacd; border-radius: .55rem; background: #fdfcf8; font-size: .88rem; }
+.saved-charts summary { cursor: pointer; font-weight: 600; }
+.saved-chart-layout { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; }
+.saved-chart-layout h3 { margin: .85rem 0 .45rem; font-size: .92rem; }
+.saved-chart-layout form, .saved-chart-layout form label { display: grid; gap: .4rem; }
+.saved-chart-layout form { max-width: 22rem; gap: .65rem; }
+.saved-chart-layout form input { min-width: 0; padding: .45rem; border: 1px solid #718477; border-radius: .35rem; font: inherit; }
+.saved-chart-layout form button { justify-self: start; }
+.saved-chart-list { display: flex; flex-wrap: wrap; gap: .4rem; margin: .7rem 0 0; padding: 0; list-style: none; }
+.birth-profile-option { display: inline-flex; align-items: center; gap: .35rem; padding: .35rem .5rem; border: 1px solid #d5dacd; border-radius: .35rem; cursor: pointer; }
+.birth-profile-option input { margin: 0; accent-color: #234c3a; }
+.profile-marker { font-size: .72rem; color: #4a6054; }
+.saved-charts button:disabled, .account button:disabled { opacity: .6; cursor: wait; }
 .chart-controls {
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;

@@ -5,11 +5,14 @@ import { resolveCivilTime } from '@jaycee/calendar';
 import type { CivilTimeInput } from '@jaycee/calendar';
 import { calculateRotatingChart } from '@jaycee/qimen-engine';
 import type { ChartType } from '@jaycee/qimen-engine';
+import { Account, useAccountSession } from './account';
 import { ChartMetadata, MetadataItem } from './chart-metadata';
 import { chartTypes, FourPillars } from './chart-scales';
-import { initialLayerSelection, LayerPicker } from './chart-layers';
-import type { LayerSelection, PalaceLayer } from './chart-layers';
+import { initialLayerSelection, LayerPicker, normalizeLayerSelection } from './chart-layers';
+import type { ChartOverlay, LayerSelection, PalaceLayer } from './chart-layers';
 import { PalaceChart } from './palace-chart';
+import { SavedCharts } from './saved-charts';
+import type { BirthProfile, SavedChart } from './supabase';
 import { timeZoneGroups } from './time-zone-options';
 import './style.css';
 
@@ -19,8 +22,10 @@ function currentTimeInZone(timeZone: string) {
   return resolveCivilTime({ instant: now.toISOString(), timeZone });
 }
 
-function CalendarPreview() {
+function CalendarPreview({ session }: { readonly session: ReturnType<typeof useAccountSession> }) {
+  const ownerId = session?.user.id;
   const [selection, setSelection] = useState<LayerSelection>(initialLayerSelection);
+  const [activeProfiles, setActiveProfiles] = useState<readonly BirthProfile[]>([]);
   const [initialTime] = useState(() => currentTimeInZone(Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'));
   const [submittedTime, submitChart] = useState<CivilTimeInput>({
     instant: initialTime.instant, timeZone: initialTime.timeZone,
@@ -48,7 +53,25 @@ function CalendarPreview() {
   const overlays = visibleCharts.flatMap(({ chartType, reading }) =>
     reading ? [{ ...reading, chartType, layers: selection[chartType] }] : [],
   );
-  const errors = Array.from(new Set((referenceChart ? visibleCharts : charts).flatMap(({ error }) => error ? [error] : [])));
+  const natalCharts = useMemo(() => activeProfiles.map((profile, index) => {
+    try {
+      const reading = calculateRotatingChart({
+        chartType: 'hour',
+        time: { instant: new Date(profile.birth_instant).toISOString(), timeZone: profile.time_zone },
+        calendar: { clock: 'civil', dayBoundary: 'midnight' },
+      });
+      const overlay: ChartOverlay = {
+        ...reading, chartType: 'hour', layers: initialLayerSelection.hour,
+        source: { id: profile.id, name: profile.name, marker: `D${index + 1}` },
+      };
+      return { overlay };
+    } catch (reason) {
+      return { error: `${profile.name} · ${reason instanceof Error ? reason.message : String(reason)}` };
+    }
+  }), [activeProfiles]);
+  const errors = Array.from(new Set([
+    ...(referenceChart ? visibleCharts : charts), ...natalCharts,
+  ].flatMap(({ error }) => error ? [error] : [])));
 
   function changeLayer(chartType: ChartType, layer: PalaceLayer, checked: boolean) {
     setSelection((current) => ({
@@ -68,10 +91,20 @@ function CalendarPreview() {
     submitChart({ instant: now.instant, timeZone });
   }
 
+  function openSavedChart(chart: SavedChart, profiles: readonly BirthProfile[]) {
+    const time = resolveCivilTime({ instant: new Date(chart.chart_instant).toISOString(), timeZone: chart.time_zone });
+    setDateTimeDraft(time.localDateTime.slice(0, 19));
+    setTimeZone(time.timeZone);
+    submitChart({ instant: time.instant, timeZone: time.timeZone });
+    setSelection(normalizeLayerSelection(chart.layers));
+    setActiveProfiles(profiles);
+  }
+
   return (
     <main>
       <header>
         <h1>Jaycee Qi Men</h1>
+        <Account session={session} />
       </header>
       <form className="chart-controls" onSubmit={update}>
         <label className="chart-field">
@@ -116,9 +149,24 @@ function CalendarPreview() {
         )}
       </section>
       <LayerPicker selection={selection} onChange={changeLayer} />
-      {referenceChart && <PalaceChart overlays={overlays} />}
+      {ownerId && referenceChart && (
+        <SavedCharts
+          key={ownerId}
+          chartTime={referenceChart.structure.calendar.civilTime}
+          layers={selection}
+          activeProfiles={activeProfiles}
+          onProfilesChange={setActiveProfiles}
+          onOpen={openSavedChart}
+        />
+      )}
+      {referenceChart && <PalaceChart overlays={[...overlays, ...natalCharts.flatMap(({ overlay }) => overlay ? [overlay] : [])]} />}
     </main>
   );
 }
 
-createRoot(document.getElementById('root')!).render(<CalendarPreview />);
+function App() {
+  const session = useAccountSession();
+  return <CalendarPreview key={session?.user.id ?? 'guest'} session={session} />;
+}
+
+createRoot(document.getElementById('root')!).render(<App />);

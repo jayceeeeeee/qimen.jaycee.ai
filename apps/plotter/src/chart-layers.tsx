@@ -10,13 +10,14 @@ const palaceLayers = [
   { id: 'deities', label: 'Deities' },
 ] as const;
 
-const futureLayers = ['Seven Star Path', 'Constellation', 'Hexagram', 'Changing Yao', 'Feng Shui', 'Destiny'];
+const futureLayers = ['Seven Star Path', 'Constellation', 'Hexagram', 'Changing Yao', 'Feng Shui'];
 
 export type PalaceLayer = typeof palaceLayers[number]['id'];
 export type LayerSelection = Readonly<Record<ChartType, readonly PalaceLayer[]>>;
 
 export interface ChartOverlay {
   readonly chartType: ChartType;
+  readonly source?: { readonly id: string; readonly name: string; readonly marker: string };
   readonly layers: readonly PalaceLayer[];
   readonly earthPlate: EarthPlate;
   readonly heavenPlate: HeavenPlate;
@@ -27,6 +28,19 @@ export interface ChartOverlay {
 export const initialLayerSelection: LayerSelection = {
   hour: palaceLayers.map(({ id }) => id), day: [], month: [], year: [],
 };
+
+export function normalizeLayerSelection(selection: LayerSelection): LayerSelection {
+  return {
+    hour: allowedLayers(selection?.hour),
+    day: allowedLayers(selection?.day),
+    month: allowedLayers(selection?.month),
+    year: allowedLayers(selection?.year),
+  };
+}
+
+function allowedLayers(value: unknown): readonly PalaceLayer[] {
+  return Array.isArray(value) ? palaceLayers.map(({ id }) => id).filter((id) => value.includes(id)) : [];
+}
 
 export function LayerPicker({ selection, onChange }: {
   readonly selection: LayerSelection;

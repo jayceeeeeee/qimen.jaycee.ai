@@ -156,3 +156,16 @@ it('superposes only the selected layers of each timeframe', () => {
   expect(details).toContain('<dt>Earth stem</dt>');
   expect(details).not.toContain('Center stem on the Heaven plate');
 });
+
+it('distinguishes two birth profiles that both use Hour placement', () => {
+  const first = chart('hour', '1993-03-11T09:00');
+  const second = chart('hour', '1996-07-14T16:30');
+  const html = renderToStaticMarkup(createElement(PalaceChart, { overlays: [
+    { ...first, chartType: 'hour', layers: ['earth'], source: { id: 'one', name: 'First profile', marker: 'D1' } },
+    { ...second, chartType: 'hour', layers: ['earth'], source: { id: 'two', name: 'Second profile', marker: 'D2' } },
+  ] }));
+  expect(html.match(/title="First profile">D1/g)).toHaveLength(9);
+  expect(html.match(/title="Second profile">D2/g)).toHaveLength(9);
+  expect(html).toContain('<h4>D1 · First profile</h4>');
+  expect(html).toContain('<h4>D2 · Second profile</h4>');
+});

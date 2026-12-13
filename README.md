@@ -22,6 +22,14 @@ At startup the plotter shows the four pillars and all five **Hour** layers for t
 To serve an existing production build locally, run `npm run preview` from `apps/plotter` and open the URL Vite prints.
 If Live Server serves the repository root on port 5500, run `npm run build` from the root and open `http://localhost:5500/apps/plotter/dist/index.html`.
 
+## Accounts
+
+Copy `apps/plotter/.env.example` to `apps/plotter/.env.local` and set the hosted or local Supabase project URL and publishable key. Restart Vite after changing the file. Set the same two public variables in the build environment for a hosted deployment.
+
+In Supabase Authentication, enable email and password sign-in and email confirmation. For local testing, add `http://localhost:5173/` to **URL Configuration → Redirect URLs**. Set **Site URL** to the public plotter address once deployed and allow its URL as well. Open confirmation links in the browser that started signup so the client can complete the PKCE exchange. Configure a custom SMTP provider such as Resend to send confirmation emails to public users. [Redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls) · [Custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp)
+
+Once signed in, open **Saved charts**, create a birth profile, then check it to overlay its birth Hour chart. Check more profiles to compare them on the same board. **Save current chart** stores the selected profiles, the active forecast layers, the plotted instant and its zone. Open a saved combination to restore those choices. Supabase restricts both tables to their owner's account.
+
 - [Architecture](docs/ARCHITECTURE.md)
 - [Calculation methods and reference charts](docs/QIMEN_CALCULATION.md)
 - [Roadmap](docs/ROADMAP.md)
