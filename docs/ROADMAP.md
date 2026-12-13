@@ -16,7 +16,7 @@
 
 ## 3. Interactive plotter
 
-The plotter displays south-up Hour, Day, Month and Year charts with palace details. The Hour chart offers Zhi Run and Chai Bu. **Now** selects the current instant. Add previous and next chart navigation and entity details. Extract chart and details components into a reusable package as the interface grows. Add location inputs when a supported calendar convention uses them.
+The plotter displays south-up Hour, Day, Month and Year charts with palace details. The Hour view uses Zhi Run. **Now** selects the current instant. Add previous and next chart navigation and entity details. Extract chart and details components into a reusable package as the interface grows. Add location inputs when a supported calendar convention uses them.
 
 ## 4. Jaycee mapping
 

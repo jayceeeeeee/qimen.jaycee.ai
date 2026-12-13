@@ -36,7 +36,7 @@ export function ChartTypePicker({ active, select }: {
   );
 }
 
-export function FourPillars({ pillars, active }: { readonly pillars: Pillars; readonly active: ChartType }) {
+export function FourPillars({ pillars }: { readonly pillars: Pillars }) {
   const headingId = useId();
   return (
     <section className="four-pillars" aria-labelledby={headingId}>
@@ -48,7 +48,7 @@ export function FourPillars({ pillars, active }: { readonly pillars: Pillars; re
           const branch = branches[pillar.branch];
           const pinyin = [pillar.stem, pillar.branch].map((word) => word[0].toUpperCase() + word.slice(1)).join(' ');
           return (
-            <div className="pillar-card" data-active={id === active} key={id}>
+            <div className="pillar-card" key={id}>
               <dt>{label}</dt>
               <dd>
                 <span className="pillar-glyphs" lang="zh-Hant">{stem.chineseName}{branch.chinese}</span>

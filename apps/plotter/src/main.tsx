@@ -2,8 +2,9 @@ import { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { resolveCivilTime } from '@jaycee/calendar';
-import { calculateRotatingChart, defaultHourMethod } from '@jaycee/qimen-engine';
-import type { ChartType, QiMenInput } from '@jaycee/qimen-engine';
+import type { CivilTimeInput } from '@jaycee/calendar';
+import { calculateRotatingChart } from '@jaycee/qimen-engine';
+import type { ChartType } from '@jaycee/qimen-engine';
 import { ChartMetadata } from './chart-metadata';
 import { ChartTypePicker, FourPillars } from './chart-scales';
 import { PalaceChart } from './palace-chart';
@@ -19,9 +20,8 @@ function currentTimeInZone(timeZone: string) {
 function CalendarPreview() {
   const [chartScale, setChartScale] = useState<ChartType>('hour');
   const [initialTime] = useState(() => currentTimeInZone(Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'));
-  const [submitted, submitChart] = useState<Required<Pick<QiMenInput, 'time' | 'method'>>>({
-    time: { instant: initialTime.instant, timeZone: initialTime.timeZone },
-    method: defaultHourMethod,
+  const [submittedTime, submitChart] = useState<CivilTimeInput>({
+    instant: initialTime.instant, timeZone: initialTime.timeZone,
   });
   const [dateTimeDraft, setDateTimeDraft] = useState(initialTime.localDateTime.slice(0, 19));
   const [timeZone, setTimeZone] = useState(initialTime.timeZone);
@@ -29,42 +29,34 @@ function CalendarPreview() {
     () => timeZoneGroups(dateTimeDraft || initialTime.localDateTime, initialTime.timeZone),
     [dateTimeDraft, initialTime],
   );
-  const { method } = submitted;
   const { reading, error } = useMemo(() => {
     try {
       const reading = calculateRotatingChart({
         chartType: chartScale,
-        ...submitted,
+        time: submittedTime,
         calendar: { clock: 'civil', dayBoundary: 'midnight' },
       });
       return { reading };
     } catch (reason) {
       return { error: reason instanceof Error ? reason.message : String(reason) };
     }
-  }, [chartScale, submitted]);
+  }, [chartScale, submittedTime]);
 
   function update(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    submitChart({ time: { localDateTime: dateTimeDraft, timeZone }, method });
+    submitChart({ localDateTime: dateTimeDraft, timeZone });
   }
 
   function showNow() {
     const now = currentTimeInZone(timeZone);
     setDateTimeDraft(now.localDateTime.slice(0, 19));
-    submitChart({ time: { instant: now.instant, timeZone }, method });
-  }
-
-  function changeMethod(useZhiRun: boolean) {
-    submitChart((current) => ({ ...current, method: useZhiRun ? defaultHourMethod : 'chaibu-rotating' }));
+    submitChart({ instant: now.instant, timeZone });
   }
 
   return (
     <main>
       <header>
         <h1>Jaycee Qi Men</h1>
-        <p>{chartScale === 'hour'
-          ? `Rotating plate · ${method === defaultHourMethod ? 'Zhi Run' : 'Chai Bu'}`
-          : 'Rotating plate · San Yuan'}</p>
       </header>
       <ChartTypePicker active={chartScale} select={setChartScale} />
       <form className="chart-controls" onSubmit={update}>
@@ -89,27 +81,16 @@ function CalendarPreview() {
             ))}
           </select>
         </label>
-        <div className="chart-actions">
-          {chartScale === 'hour' && (
-            <div className="method-choice">
-              <input id="use-zhi-run" type="checkbox" checked={method === defaultHourMethod} onChange={(event) => changeMethod(event.currentTarget.checked)} aria-describedby="method-hint" />
-              <div>
-                <label htmlFor="use-zhi-run">Use Zhi Run</label>
-                <small id="method-hint">Uncheck for Chai Bu</small>
-              </div>
-            </div>
-          )}
-          <div className="chart-buttons">
-            <button type="button" className="now-button" onClick={showNow}>Now</button>
-            <button type="submit">Calculate</button>
-          </div>
+        <div className="chart-buttons">
+          <button type="button" className="now-button" onClick={showNow}>Now</button>
+          <button type="submit">Calculate</button>
         </div>
       </form>
       <section aria-live="polite">
         {error && <p role="alert">{error}</p>}
         {reading && (
           <>
-            <FourPillars pillars={reading.pillars} active={chartScale} />
+            <FourPillars pillars={reading.pillars} />
             <ChartMetadata reading={reading.structure} />
           </>
         )}

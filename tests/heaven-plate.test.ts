@@ -180,14 +180,15 @@ it('matches the supplied December 12, 2026 07:32 UTC+1 chart across all nine pal
   expect(metadata).toContain('下元</span><span>Lower');
   expect(metadata).toContain('大雪</span><span>Daxue');
   expect(metadata).toContain('<dt>Hour interval</dt><dd><span>07:00–09:00</span>');
+  expect(metadata).toContain('<dt>Method</dt><dd><span>Rotating plate · Zhi Run</span>');
   const { civilTime, day, hour } = reading.calendar;
   const pillars = { ...calculateYearMonthPillars(civilTime.instant), day, hour };
-  const pillarCards = renderToStaticMarkup(createElement(FourPillars, { pillars, active: 'hour' }));
+  const pillarCards = renderToStaticMarkup(createElement(FourPillars, { pillars }));
   expect(pillarCards).toContain('丙午</span><span class="pillar-name">Bing Wu');
   expect(pillarCards).toContain('Bing Wu</span><span class="pillar-translation">Fire Horse');
   expect(pillarCards).toContain('庚子</span><span class="pillar-name">Geng Zi');
   expect(pillarCards).toContain('庚申</span><span class="pillar-name">Geng Shen');
-  expect(pillarCards).toContain('data-active="true"><dt>Hour</dt>');
+  expect(pillarCards.match(/class="pillar-card"><dt>/g)).toHaveLength(4);
   expect(pillarCards).toContain('庚辰</span><span class="pillar-name">Geng Chen');
   expect(pillarCards).toContain('Geng Chen</span><span class="pillar-translation">Metal Dragon');
 });

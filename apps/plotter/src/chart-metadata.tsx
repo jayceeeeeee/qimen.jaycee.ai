@@ -1,5 +1,6 @@
 import { calculateDoubleHourInterval, resolveCivilTime } from '@jaycee/calendar';
 import type { SolarTermId } from '@jaycee/calendar';
+import { defaultHourMethod } from '@jaycee/qimen-engine';
 import type { ChartJu, Yuan } from '@jaycee/qimen-engine';
 
 const termCharacters = {
@@ -51,6 +52,9 @@ export function ChartMetadata({ reading }: { readonly reading: ChartJu }) {
   const { dun, ju, yuan, calendar, chartType } = reading;
   const juBasis = chartType === 'hour' ? reading.juBasis : undefined;
   const term = juBasis?.assignedTerm.id;
+  const method = chartType === 'hour'
+    ? reading.method.id === defaultHourMethod ? 'Zhi Run' : 'Chai Bu'
+    : 'San Yuan';
   return (
     <dl className="chart-metadata">
       <MetadataItem label="Ju" text={`${capitalize(dun)} Dun ${ju}`} chinese={`${dun === 'yin' ? '陰' : '陽'}遁${juCharacters[ju]}局`} />
@@ -58,6 +62,7 @@ export function ChartMetadata({ reading }: { readonly reading: ChartJu }) {
       {term && <MetadataItem label="Solar term" text={capitalize(term)} chinese={termCharacters[term]} />}
       <MetadataItem label="Time zone" text={`UTC${calendar.civilTime.utcOffset}`} />
       <MetadataItem label={chartType === 'day' ? 'Chart date' : `${capitalize(chartType)} interval`} text={chartInterval(reading)} />
+      <MetadataItem label="Method" text={`Rotating plate · ${method}`} />
     </dl>
   );
 }
