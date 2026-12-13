@@ -6,8 +6,8 @@ import type { CivilTimeInput } from '@jaycee/calendar';
 import { calculateRotatingChart } from '@jaycee/qimen-engine';
 import type { ChartType } from '@jaycee/qimen-engine';
 import { Account, useAccountSession } from './account';
-import { ChartMetadata, MetadataItem } from './chart-metadata';
-import { chartTypes, FourPillars } from './chart-scales';
+import { ChartInfos } from './chart-infos';
+import { chartTypes } from './chart-scales';
 import { initialLayerSelection, LayerPicker } from './chart-layers';
 import type { ChartOverlay, LayerSelection, LayerSource, PalaceLayer } from './chart-layers';
 import { PalaceChart } from './palace-chart';
@@ -54,7 +54,7 @@ function CalendarPreview({ session }: { readonly session: ReturnType<typeof useA
     const { instant, timeZone } = reading.structure.calendar.civilTime;
     const source: LayerSource = { chartType, label, instant, timeZone, layers: selection[chartType] };
     const overlay: ChartOverlay = { ...reading, chartType, layers: source.layers };
-    return [{ overlay, source }];
+    return [{ overlay, source, reading }];
   });
   const savedOverlays = useMemo(() => selectedSavedSources(library.charts, library.checked).map(({ source, id, name, marker }) => {
     try {
@@ -66,12 +66,22 @@ function CalendarPreview({ session }: { readonly session: ReturnType<typeof useA
       const overlay: ChartOverlay = {
         ...reading, chartType: source.chartType, layers: source.layers, source: { id, name, marker },
       };
-      return { overlay, source };
+      return { overlay, source, reading, id, name, marker };
     } catch (reason) {
       return { error: `${name} · ${reason instanceof Error ? reason.message : String(reason)}` };
     }
   }), [library.charts, library.checked]);
-  const displayed = [...defaultOverlays, ...savedOverlays.flatMap((entry) => entry.overlay ? [entry] : [])];
+  const activeSavedOverlays = savedOverlays.flatMap((entry) => entry.overlay ? [entry] : []);
+  const displayed = [...defaultOverlays, ...activeSavedOverlays];
+  const boardTime = referenceChart?.structure.calendar.civilTime ?? activeSavedOverlays[0]?.reading.structure.calendar.civilTime;
+  const currentInfo = referenceChart && {
+    id: 'default', title: 'Default', time: referenceChart.structure.calendar.civilTime,
+    pillars: referenceChart.pillars, readings: defaultOverlays.map(({ reading }) => reading.structure),
+  };
+  const savedInfo = activeSavedOverlays.map(({ id, name, marker, reading }) => ({
+    id, title: `${marker} · ${name}`, time: reading.structure.calendar.civilTime,
+    pillars: reading.pillars, readings: [reading.structure],
+  }));
   const errors = Array.from(new Set([
     ...(referenceChart ? visibleCharts : charts), ...savedOverlays,
   ].flatMap(({ error }) => error ? [error] : [])));
@@ -133,33 +143,16 @@ function CalendarPreview({ session }: { readonly session: ReturnType<typeof useA
       </form>
       <section aria-live="polite">
         {errors.map((error) => <p role="alert" key={error}>{error}</p>)}
-        {referenceChart && (
-          <details className="chart-info panel-disclosure" aria-labelledby="chart-info-heading">
-            <summary><h2 id="chart-info-heading">Chart Infos</h2></summary>
-            <div className="chart-info-group">
-              <h3>Pillars</h3>
-              <dl className="chart-metadata"><FourPillars pillars={referenceChart.pillars} /></dl>
-            </div>
-            <div className="chart-info-group">
-              <h3>Settings</h3>
-              <dl className="chart-metadata">
-                {visibleCharts.map(({ chartType, label, reading }) => reading && (
-                  <ChartMetadata key={chartType} reading={reading.structure} prefix={visibleCharts.length > 1 ? `${label} ` : ''} />
-                ))}
-                <MetadataItem label="Time zone" text={`UTC${referenceChart.structure.calendar.civilTime.utcOffset}`} />
-              </dl>
-            </div>
-          </details>
-        )}
+        <ChartInfos current={currentInfo} saved={savedInfo} />
       </section>
       <LayerPicker selection={selection} onChange={changeLayer} onDisplay={displayDefaultLayers}
         saved={ownerId ? <SavedLayerControls library={library} /> : undefined} />
-      {referenceChart && (
+      {boardTime && (
         <PalaceChart
           overlays={displayed.map(({ overlay }) => overlay)}
           headingAction={ownerId && (
             <SaveChartForm canSave={displayed.length > 0 && !library.loading} save={(name) =>
-              library.save(name, referenceChart.structure.calendar.civilTime, displayed.map(({ source }) => source))
+              library.save(name, boardTime, displayed.map(({ source }) => source))
             } />
           )}
         />

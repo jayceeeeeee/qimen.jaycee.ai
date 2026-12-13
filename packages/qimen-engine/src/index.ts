@@ -15,6 +15,8 @@ export { calculateRotatingChart } from './rotating-chart';
 export type { ChartJu, FourPillars, RotatingChartInput } from './rotating-chart';
 export { calculatePeriodLuckPlate } from './period-luck-plate';
 export type { PeriodLuckPlate } from './period-luck-plate';
+export { branchPalaces, calculateChartMarkers } from './chart-markers';
+export type { ChartMarkers } from './chart-markers';
 export type ChartType = 'hour' | 'day' | 'month' | 'year';
 export type HourMethod = typeof defaultHourMethod | 'chaibu-rotating';
 export type Yuan = 'upper' | 'middle' | 'lower';

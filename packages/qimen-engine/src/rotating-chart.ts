@@ -1,5 +1,6 @@
 import { calculateDayHourPillars, calculateSolarPillars } from '@jaycee/calendar';
 import type { Pillar } from '@jaycee/calendar';
+import { calculateChartMarkers } from './chart-markers';
 import { calculateDeityPlate } from './deity-plate';
 import { calculateDoorPlate } from './door-plate';
 import { calculateEarthPlate } from './earth-plate';
@@ -30,5 +31,5 @@ export function calculateRotatingChart(input: RotatingChartInput) {
   const deityPlate = calculateDeityPlate(structure.dun, heavenPlate.chiefStar.palaceId);
   const periodLuckPlate = calculatePeriodLuckPlate(structure.ju);
 
-  return { structure, pillars, earthPlate, heavenPlate, doorPlate, deityPlate, periodLuckPlate };
+  return { structure, pillars, earthPlate, heavenPlate, doorPlate, deityPlate, periodLuckPlate, ...calculateChartMarkers(pillar) };
 }

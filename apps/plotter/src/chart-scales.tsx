@@ -11,7 +11,7 @@ const pillarsOrder = [
 ] as const;
 export const chartTypes = [...pillarsOrder].reverse();
 
-const branches = {
+export const branches = {
   zi: { chinese: '子', animal: 'Rat' }, chou: { chinese: '丑', animal: 'Ox' },
   yin: { chinese: '寅', animal: 'Tiger' }, mao: { chinese: '卯', animal: 'Rabbit' },
   chen: { chinese: '辰', animal: 'Dragon' }, si: { chinese: '巳', animal: 'Snake' },

@@ -1,6 +1,6 @@
 import { useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import type { ChartType, DeityPlate, DoorPlate, EarthPlate, HeavenPlate } from '@jaycee/qimen-engine';
+import type { ChartMarkers, ChartType, DeityPlate, DoorPlate, EarthPlate, HeavenPlate } from '@jaycee/qimen-engine';
 import { chartTypes } from './chart-scales';
 
 export const palaceLayers = [
@@ -24,7 +24,7 @@ export interface LayerSource {
   readonly layers: readonly PalaceLayer[];
 }
 
-export interface ChartOverlay {
+export interface ChartOverlay extends ChartMarkers {
   readonly chartType: ChartType;
   readonly source?: { readonly id: string; readonly name: string; readonly marker: string };
   readonly layers: readonly PalaceLayer[];

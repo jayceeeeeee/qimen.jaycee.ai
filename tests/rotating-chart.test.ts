@@ -1,15 +1,47 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
-import { resolveCivilTime, solarTermsForYear } from '@jaycee/calendar';
+import { resolveCivilTime, sexagenaryPillar, solarTermsForYear } from '@jaycee/calendar';
 import { palaces, southUpPalaceRows } from '@jaycee/qimen-data';
-import { calculatePeriodLuckPlate, calculateRotatingChart } from '@jaycee/qimen-engine';
+import { branchPalaces, calculateChartMarkers, calculatePeriodLuckPlate, calculateRotatingChart } from '@jaycee/qimen-engine';
 import type { ChartType, RotatingChartInput } from '@jaycee/qimen-engine';
 import { PalaceChart } from '../apps/plotter/src/palace-chart';
+import { ChartInfos } from '../apps/plotter/src/chart-infos';
 import { initialLayerSelection, LayerPicker } from '../apps/plotter/src/chart-layers';
 
 const calendar = { clock: 'civil', dayBoundary: 'midnight' } as const;
 const timeZone = 'Asia/Hong_Kong';
+
+it('shows chart info for each displayed source in its own local time and zone', () => {
+  const live = chart('hour', '2026-12-12T07:32');
+  const saved = calculateRotatingChart({
+    chartType: 'day', time: { localDateTime: '2027-02-07T08:00', timeZone: 'Europe/Paris' }, calendar,
+  });
+  const html = renderToStaticMarkup(createElement(ChartInfos, {
+    current: { id: 'default', title: 'Default', time: live.structure.calendar.civilTime, pillars: live.pillars, readings: [live.structure] },
+    saved: [{ id: 'saved', title: 'S1 · Reference · Day', time: saved.structure.calendar.civilTime, pillars: saved.pillars, readings: [saved.structure] }],
+  }));
+  const [liveInfo, savedInfo] = html.split('<section class="chart-info-source" aria-label="S1');
+  expect(liveInfo).toContain('UTC+08:00');
+  expect(savedInfo).toContain('2027-02-07 08:00');
+  expect(savedInfo).toContain('Europe/Paris · UTC+01:00');
+  expect(savedInfo).toContain('Yang Dun 9');
+  expect(savedInfo).toContain('Ding Si');
+});
+
+it('matches the Horse Star and void branches on the published 7 February 2027 Day chart', () => {
+  const result = chart('day', '2027-02-07T08:00');
+  expect(result.horseBranch).toBe('hai');
+  expect(result.voidBranches).toEqual(['zi', 'chou']);
+  expect(branchPalaces[result.horseBranch]).toBe('northwest');
+  expect(result.voidBranches.map((branch) => branchPalaces[branch])).toEqual(['north', 'northeast']);
+});
+
+it('keeps both void branches when they share one palace', () => {
+  const { voidBranches } = calculateChartMarkers(sexagenaryPillar(0));
+  expect(voidBranches).toEqual(['xu', 'hai']);
+  expect(voidBranches.map((branch) => branchPalaces[branch])).toEqual(['northwest', 'northwest']);
+});
 
 function chart(chartType: ChartType, localDateTime: string) {
   return calculateRotatingChart({ chartType, time: { localDateTime, timeZone }, calendar });

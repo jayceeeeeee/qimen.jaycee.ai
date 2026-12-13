@@ -70,7 +70,7 @@ The supplied Yin 1 chart for December 12, 2026 at 07:32 UTC+1 confirms all eight
 
 ## Placement sequence to validate for the MVP
 
-**Void, Horse and configurations.** Verify the two branches absent from the hour's Xun and the Yi Ma lookup by hour branch before projecting either onto palaces. Add relationship and configuration rules individually with cited fixtures.
+**Void and Horse.** The active pillar's Xun leaves two branches unpaired. The active branch's three-harmony group determines the Horse. Each branch maps to its fixed palace, and both void branches appear in the details when they share a palace. [Void, Horse and palace correspondences](https://npcc.app/learn/qimen/kong-wang-ma-xing) · [Joey Yap Day chart example](https://joeyyap.com/dlll341/QiMen_Resource_Charts_NOV-DEC.pdf#page=10)
 
 Traditional configurations describe a symbolic system. The [Yi Xue Xiang Shu Lun worked examples](https://zh.wikisource.org/zh-hans/%E6%98%93%E5%AD%B8%E8%B1%A1%E6%95%B8%E8%AB%96_%28%E5%9B%9B%E5%BA%AB%E5%85%A8%E6%9B%B8%E6%9C%AC%29/%E5%8D%B76) and this [modern rotating worked chart](https://divinationhub.tw/blog/qimen/classics/yanbo-diaosou-ge.html) describe placements and illustrate lineage choices.
 

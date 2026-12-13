@@ -1,9 +1,12 @@
 import { useId, useState } from 'react';
 import type { ReactNode } from 'react';
+import type { EarthlyBranch } from '@jaycee/calendar';
 import { deities, doors, elementNames, heavenlyStemNames, palaces, southUpPalaceRows, stars } from '@jaycee/qimen-data';
 import type { PalaceId } from '@jaycee/qimen-data';
+import { branchPalaces } from '@jaycee/qimen-engine';
 import type { PlateStem } from '@jaycee/qimen-engine';
 import type { ChartOverlay } from './chart-layers';
+import { branches } from './chart-scales';
 
 const southUpPalaces = southUpPalaceRows.flat().map(
   (id) => palaces.find((palace) => palace.id === id)!,
@@ -44,6 +47,11 @@ function PalaceSymbol({ glyph, label, hosted }: {
 function StemDetail({ id }: { readonly id: PlateStem }) {
   const { chineseName, pinyin, element } = heavenlyStemNames[id];
   return <><span lang="zh-Hant">{chineseName}</span> {pinyin} · {elementNames[element]}</>;
+}
+
+function BranchDetail({ id }: { readonly id: EarthlyBranch }) {
+  const { chinese, animal } = branches[id];
+  return <><span lang="zh-Hant">{chinese}</span> {id[0].toUpperCase() + id.slice(1)} {animal}</>;
 }
 
 function visibleSymbols({ layers, earthPlate, heavenPlate, doorPlate, deityPlate }: ChartOverlay, id: PalaceId) {
@@ -122,9 +130,15 @@ function PalaceLayerDetails({ overlay, palaceId }: { readonly overlay: ChartOver
   const { earthPlate, heavenPlate, doorPlate } = overlay;
   const { earthStem, heavenStems, starIds, doorId, deityId } = visibleSymbols(overlay, palaceId);
   const centerHost = southUpPalaces.find(({ id }) => id === heavenPlate.centerHostPalaceId)!;
+  const voidBranches = overlay.voidBranches.filter((branch) => branchPalaces[branch] === palaceId);
   return (
     <>
-      {earthStem && <div><dt>Earth stem</dt><dd><StemDetail id={earthStem} /></dd></div>}
+      {earthStem && (
+        <div>
+          <dt>Earth stem</dt>
+          <dd><StemDetail id={earthStem} />{earthStem === heavenPlate.xunHead.hiddenStem && ' · Lead stem'}</dd>
+        </div>
+      )}
       {heavenStems && (
         <div className="palace-detail-wide">
           <dt>{palaceId === 'center'
@@ -147,20 +161,33 @@ function PalaceLayerDetails({ overlay, palaceId }: { readonly overlay: ChartOver
             <dd key={id}>
               <span lang="zh-Hant">{stars[id].chineseName}</span> {stars[id].englishName} <small>({stars[id].pinyin})</small>
               {id === heavenPlate.chiefStar.entityId && ' · Lead star'}
+              {stars[id].homePalaceId === 'center' && ' · From Center 5'}
             </dd>
           ))}
         </div>
       )}
       {doorId && (
         <div>
-          <dt>{doorPlate.chiefDoor.palaceId === palaceId ? 'Chief door' : 'Door'}</dt>
-          <dd><span lang="zh-Hant">{doors[doorId].chineseName}</span> {doors[doorId].englishName}</dd>
+          <dt>Door</dt>
+          <dd>
+            <span lang="zh-Hant">{doors[doorId].chineseName}</span> {doors[doorId].englishName}
+            {doorPlate.chiefDoor.palaceId === palaceId && ' · Envoy'}
+          </dd>
         </div>
       )}
       {deityId && (
         <div>
           <dt>Deity</dt>
           <dd><span lang="zh-Hant">{deities[deityId].chineseName}</span> {deities[deityId].englishName}</dd>
+        </div>
+      )}
+      {branchPalaces[overlay.horseBranch] === palaceId && (
+        <div><dt>Horse Star <span lang="zh-Hant">馬星</span></dt><dd><BranchDetail id={overlay.horseBranch} /></dd></div>
+      )}
+      {voidBranches.length > 0 && (
+        <div>
+          <dt>Death &amp; Emptiness <span lang="zh-Hant">空亡</span></dt>
+          {voidBranches.map((id) => <dd key={id}><BranchDetail id={id} /></dd>)}
         </div>
       )}
     </>

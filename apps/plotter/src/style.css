@@ -42,9 +42,11 @@ button { background: #234c3a; color: white; cursor: pointer; }
 .now-button { background: #fdfcf8; color: #234c3a; }
 
 .chart-info { margin-block: 1.15rem 1rem; }
-.chart-info-group h3 { display: inline-block; vertical-align: middle; }
-.chart-info-group h3, .layer-subheading { margin: 0; color: #4a6054; font-size: .78rem; font-weight: 650; }
-.chart-info-group h3 { margin-inline-end: .55rem; margin-block-end: .35rem; }
+.chart-info-source + .chart-info-source { margin-top: .55rem; padding-top: .5rem; border-top: 1px solid #d5dacd; }
+.chart-info-source h3 { margin: 0 0 .4rem; font-size: .88rem; }
+.chart-info-label { display: inline-block; vertical-align: middle; margin-inline-end: .55rem; margin-block-end: .35rem; }
+.chart-info-label, .layer-subheading { color: #4a6054; font-size: .78rem; font-weight: 650; }
+.layer-subheading { margin: 0; }
 .chart-metadata {
   display: inline;
   margin: 0;
