@@ -5,11 +5,13 @@ import { resolveCivilTime } from '@jaycee/calendar';
 import type { CivilTimeInput } from '@jaycee/calendar';
 import { calculateRotatingChart } from '@jaycee/qimen-engine';
 import type { ChartType } from '@jaycee/qimen-engine';
+import { Account, useAccountSession } from './account';
 import { ChartMetadata, MetadataItem } from './chart-metadata';
 import { chartTypes, FourPillars } from './chart-scales';
 import { initialLayerSelection, LayerPicker } from './chart-layers';
-import type { LayerSelection, PalaceLayer } from './chart-layers';
+import type { ChartOverlay, LayerSelection, LayerSource, PalaceLayer } from './chart-layers';
 import { PalaceChart } from './palace-chart';
+import { SaveChartForm, SavedLayerControls, selectedSavedSources, useSavedCharts } from './saved-charts';
 import { timeZoneGroups } from './time-zone-options';
 import './style.css';
 
@@ -19,7 +21,9 @@ function currentTimeInZone(timeZone: string) {
   return resolveCivilTime({ instant: now.toISOString(), timeZone });
 }
 
-function CalendarPreview() {
+function CalendarPreview({ session }: { readonly session: ReturnType<typeof useAccountSession> }) {
+  const ownerId = session?.user.id;
+  const library = useSavedCharts(Boolean(ownerId));
   const [selection, setSelection] = useState<LayerSelection>(initialLayerSelection);
   const [initialTime] = useState(() => currentTimeInZone(Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'));
   const [submittedTime, submitChart] = useState<CivilTimeInput>({
@@ -45,16 +49,42 @@ function CalendarPreview() {
   }), [submittedTime]);
   const referenceChart = charts.find(({ reading }) => reading)?.reading;
   const visibleCharts = charts.filter(({ chartType }) => selection[chartType].length > 0);
-  const overlays = visibleCharts.flatMap(({ chartType, reading }) =>
-    reading ? [{ ...reading, chartType, layers: selection[chartType] }] : [],
-  );
-  const errors = Array.from(new Set((referenceChart ? visibleCharts : charts).flatMap(({ error }) => error ? [error] : [])));
+  const defaultOverlays = visibleCharts.flatMap(({ chartType, label, reading }) => {
+    if (!reading) return [];
+    const { instant, timeZone } = reading.structure.calendar.civilTime;
+    const source: LayerSource = { chartType, label, instant, timeZone, layers: selection[chartType] };
+    const overlay: ChartOverlay = { ...reading, chartType, layers: source.layers };
+    return [{ overlay, source }];
+  });
+  const savedOverlays = useMemo(() => selectedSavedSources(library.charts, library.checked).map(({ source, id, name, marker }) => {
+    try {
+      const reading = calculateRotatingChart({
+        chartType: source.chartType,
+        time: { instant: new Date(source.instant).toISOString(), timeZone: source.timeZone },
+        calendar: { clock: 'civil', dayBoundary: 'midnight' },
+      });
+      const overlay: ChartOverlay = {
+        ...reading, chartType: source.chartType, layers: source.layers, source: { id, name, marker },
+      };
+      return { overlay, source };
+    } catch (reason) {
+      return { error: `${name} · ${reason instanceof Error ? reason.message : String(reason)}` };
+    }
+  }), [library.charts, library.checked]);
+  const displayed = [...defaultOverlays, ...savedOverlays.flatMap((entry) => entry.overlay ? [entry] : [])];
+  const errors = Array.from(new Set([
+    ...(referenceChart ? visibleCharts : charts), ...savedOverlays,
+  ].flatMap(({ error }) => error ? [error] : [])));
 
   function changeLayer(chartType: ChartType, layer: PalaceLayer, checked: boolean) {
     setSelection((current) => ({
       ...current,
       [chartType]: checked ? [...current[chartType], layer] : current[chartType].filter((id) => id !== layer),
     }));
+  }
+
+  function displayDefaultLayers(chartType: ChartType, active: boolean) {
+    setSelection((current) => ({ ...current, [chartType]: active ? initialLayerSelection.hour : [] }));
   }
 
   function update(event: FormEvent<HTMLFormElement>) {
@@ -72,6 +102,7 @@ function CalendarPreview() {
     <main>
       <header>
         <h1>Jaycee Qi Men</h1>
+        <Account session={session} />
       </header>
       <form className="chart-controls" onSubmit={update}>
         <label className="chart-field">
@@ -103,22 +134,43 @@ function CalendarPreview() {
       <section aria-live="polite">
         {errors.map((error) => <p role="alert" key={error}>{error}</p>)}
         {referenceChart && (
-          <section className="chart-info" aria-labelledby="chart-info-heading">
-            <h2 id="chart-info-heading">Chart Infos</h2>
-            <dl className="chart-metadata">
-              <FourPillars pillars={referenceChart.pillars} />
-              {visibleCharts.map(({ chartType, label, reading }) => reading && (
-                <ChartMetadata key={chartType} reading={reading.structure} prefix={visibleCharts.length > 1 ? `${label} ` : ''} />
-              ))}
-              <MetadataItem label="Time zone" text={`UTC${referenceChart.structure.calendar.civilTime.utcOffset}`} />
-            </dl>
-          </section>
+          <details className="chart-info panel-disclosure" aria-labelledby="chart-info-heading">
+            <summary><h2 id="chart-info-heading">Chart Infos</h2></summary>
+            <div className="chart-info-group">
+              <h3>Pillars</h3>
+              <dl className="chart-metadata"><FourPillars pillars={referenceChart.pillars} /></dl>
+            </div>
+            <div className="chart-info-group">
+              <h3>Settings</h3>
+              <dl className="chart-metadata">
+                {visibleCharts.map(({ chartType, label, reading }) => reading && (
+                  <ChartMetadata key={chartType} reading={reading.structure} prefix={visibleCharts.length > 1 ? `${label} ` : ''} />
+                ))}
+                <MetadataItem label="Time zone" text={`UTC${referenceChart.structure.calendar.civilTime.utcOffset}`} />
+              </dl>
+            </div>
+          </details>
         )}
       </section>
-      <LayerPicker selection={selection} onChange={changeLayer} />
-      {referenceChart && <PalaceChart overlays={overlays} />}
+      <LayerPicker selection={selection} onChange={changeLayer} onDisplay={displayDefaultLayers}
+        saved={ownerId ? <SavedLayerControls library={library} /> : undefined} />
+      {referenceChart && (
+        <PalaceChart
+          overlays={displayed.map(({ overlay }) => overlay)}
+          headingAction={ownerId && (
+            <SaveChartForm canSave={displayed.length > 0 && !library.loading} save={(name) =>
+              library.save(name, referenceChart.structure.calendar.civilTime, displayed.map(({ source }) => source))
+            } />
+          )}
+        />
+      )}
     </main>
   );
 }
 
-createRoot(document.getElementById('root')!).render(<CalendarPreview />);
+function App() {
+  const session = useAccountSession();
+  return <CalendarPreview key={session?.user.id ?? 'guest'} session={session} />;
+}
+
+createRoot(document.getElementById('root')!).render(<App />);

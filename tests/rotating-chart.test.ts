@@ -132,10 +132,16 @@ it('preserves the Sephirot while plotting different dates, methods and chart typ
 });
 
 it('offers five independent layer controls per chart and previews future layers', () => {
-  const html = renderToStaticMarkup(createElement(LayerPicker, { selection: initialLayerSelection, onChange: () => {} }));
+  const html = renderToStaticMarkup(createElement(LayerPicker, {
+    selection: initialLayerSelection, onChange: () => {}, onDisplay: () => {},
+  }));
+  expect(html).toContain('<details class="layer-picker panel-disclosure"');
+  expect(html).not.toMatch(/<details[^>]*\bopen=/u);
+  expect(html.match(/>Display all<\/button>/g)).toHaveLength(4);
+  expect(html.match(/>Display nothing<\/button>/g)).toHaveLength(4);
   expect(html).toContain('class="layer-strip"');
   expect(html).not.toContain('<table');
-  expect(html.match(/aria-label="(?:Hour|Day|Month|Year) [^"]*"/g)).toHaveLength(20);
+  expect(html.match(/<input type="checkbox" aria-label="(?:Hour|Day|Month|Year) [^"]*"/g)).toHaveLength(20);
   expect(html.match(/checked=""/g)).toHaveLength(5);
   expect(html).toMatch(/<input type="checkbox" disabled=""\/>Seven Star Path/u);
 });
@@ -155,4 +161,17 @@ it('superposes only the selected layers of each timeframe', () => {
   expect(details).toContain('<h4>Hour</h4>');
   expect(details).toContain('<dt>Earth stem</dt>');
   expect(details).not.toContain('Center stem on the Heaven plate');
+});
+
+it('distinguishes two birth profiles that both use Hour placement', () => {
+  const first = chart('hour', '1993-03-11T09:00');
+  const second = chart('hour', '1996-07-14T16:30');
+  const html = renderToStaticMarkup(createElement(PalaceChart, { overlays: [
+    { ...first, chartType: 'hour', layers: ['earth'], source: { id: 'one', name: 'First profile', marker: 'D1' } },
+    { ...second, chartType: 'hour', layers: ['earth'], source: { id: 'two', name: 'Second profile', marker: 'D2' } },
+  ] }));
+  expect(html.match(/title="First profile">D1/g)).toHaveLength(9);
+  expect(html.match(/title="Second profile">D2/g)).toHaveLength(9);
+  expect(html).toContain('<h4>D1 · First profile</h4>');
+  expect(html).toContain('<h4>D2 · Second profile</h4>');
 });

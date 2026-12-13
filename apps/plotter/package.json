@@ -3,11 +3,16 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "scripts": { "dev": "vite", "build": "vite build --base ./", "preview": "vite preview" },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build --base ./",
+    "preview": "vite preview"
+  },
   "dependencies": {
     "@jaycee/calendar": "*",
     "@jaycee/qimen-data": "*",
     "@jaycee/qimen-engine": "*",
+    "@supabase/supabase-js": "2.120.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
