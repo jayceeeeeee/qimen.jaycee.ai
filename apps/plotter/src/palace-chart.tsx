@@ -144,7 +144,7 @@ function PalaceLayerDetails({ overlay, palaceId }: { readonly overlay: ChartOver
           {starIds.map((id) => (
             <dd key={id}>
               <span lang="zh-Hant">{stars[id].chineseName}</span> {stars[id].englishName} <small>({stars[id].pinyin})</small>
-              {id === heavenPlate.chiefStar.entityId && ' · Chief'}
+              {id === heavenPlate.chiefStar.entityId && ' · Lead star'}
             </dd>
           ))}
         </div>
