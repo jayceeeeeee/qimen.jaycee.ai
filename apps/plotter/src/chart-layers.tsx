@@ -1,8 +1,9 @@
 import { useId } from 'react';
+import type { ReactNode } from 'react';
 import type { ChartType, DeityPlate, DoorPlate, EarthPlate, HeavenPlate } from '@jaycee/qimen-engine';
 import { chartTypes } from './chart-scales';
 
-const palaceLayers = [
+export const palaceLayers = [
   { id: 'earth', label: 'Earth Stem' },
   { id: 'heaven', label: 'Heaven Stem' },
   { id: 'stars', label: 'Stars' },
@@ -14,6 +15,14 @@ const futureLayers = ['Seven Star Path', 'Constellation', 'Hexagram', 'Changing 
 
 export type PalaceLayer = typeof palaceLayers[number]['id'];
 export type LayerSelection = Readonly<Record<ChartType, readonly PalaceLayer[]>>;
+
+export interface LayerSource {
+  readonly chartType: ChartType;
+  readonly label: string;
+  readonly instant: string;
+  readonly timeZone: string;
+  readonly layers: readonly PalaceLayer[];
+}
 
 export interface ChartOverlay {
   readonly chartType: ChartType;
@@ -38,18 +47,20 @@ export function normalizeLayerSelection(selection: LayerSelection): LayerSelecti
   };
 }
 
-function allowedLayers(value: unknown): readonly PalaceLayer[] {
+export function allowedLayers(value: unknown): readonly PalaceLayer[] {
   return Array.isArray(value) ? palaceLayers.map(({ id }) => id).filter((id) => value.includes(id)) : [];
 }
 
-export function LayerPicker({ selection, onChange }: {
+export function LayerPicker({ selection, onChange, saved }: {
   readonly selection: LayerSelection;
   readonly onChange: (chartType: ChartType, layer: PalaceLayer, checked: boolean) => void;
+  readonly saved?: ReactNode;
 }) {
   const headingId = useId();
   return (
     <section className="layer-picker" aria-labelledby={headingId}>
       <h2 id={headingId}>Fractal layers</h2>
+      <h3 className="layer-subheading">Default</h3>
       <div className="layer-strip">
         {chartTypes.map(({ id, label: scale }) => (
           <div className="layer-group" key={id} role="group" aria-label={scale}>
@@ -74,6 +85,8 @@ export function LayerPicker({ selection, onChange }: {
           ))}
         </div>
       </div>
+      <h3 className="layer-subheading">Saved</h3>
+      {saved ?? <p className="layer-status">Sign in to save charts.</p>}
     </section>
   );
 }

@@ -27,19 +27,7 @@ main > header { display: flex; flex-wrap: wrap; align-items: center; justify-con
 .account-panel p { margin: .55rem 0 0; overflow-wrap: anywhere; }
 .account-panel .account-email { margin: 0 0 .6rem; }
 .account-switch { background: #fdfcf8; color: #234c3a; }
-.saved-charts { padding: .65rem .8rem; border: 1px solid #d5dacd; border-radius: .55rem; background: #fdfcf8; font-size: .88rem; }
-.saved-charts summary { cursor: pointer; font-weight: 600; }
-.saved-chart-layout { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; }
-.saved-chart-layout h3 { margin: .85rem 0 .45rem; font-size: .92rem; }
-.saved-chart-layout form, .saved-chart-layout form label { display: grid; gap: .4rem; }
-.saved-chart-layout form { max-width: 22rem; gap: .65rem; }
-.saved-chart-layout form input { min-width: 0; padding: .45rem; border: 1px solid #718477; border-radius: .35rem; font: inherit; }
-.saved-chart-layout form button { justify-self: start; }
-.saved-chart-list { display: flex; flex-wrap: wrap; gap: .4rem; margin: .7rem 0 0; padding: 0; list-style: none; }
-.birth-profile-option { display: inline-flex; align-items: center; gap: .35rem; padding: .35rem .5rem; border: 1px solid #d5dacd; border-radius: .35rem; cursor: pointer; }
-.birth-profile-option input { margin: 0; accent-color: #234c3a; }
-.profile-marker { font-size: .72rem; color: #4a6054; }
-.saved-charts button:disabled, .account button:disabled { opacity: .6; cursor: wait; }
+.account button:disabled, .save-chart button:disabled, .layer-delete:disabled { opacity: .6; cursor: default; }
 .chart-controls {
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
@@ -54,19 +42,24 @@ button { background: #234c3a; color: white; cursor: pointer; }
 .now-button { background: #fdfcf8; color: #234c3a; }
 
 .chart-info { margin-block: 1.15rem 1rem; }
+.chart-info-group h3 { display: inline-block; vertical-align: middle; }
+.chart-info-group h3, .layer-subheading { margin: 0; color: #4a6054; font-size: .78rem; font-weight: 650; }
+.chart-info-group h3 { margin-inline-end: .55rem; margin-block-end: .35rem; }
 .chart-metadata {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .35rem .45rem;
+  display: inline;
   margin: 0;
 }
 
 .chart-metadata > div {
-  display: flex;
+  display: inline-flex;
   flex-wrap: wrap;
   align-items: baseline;
+  vertical-align: middle;
   gap: .15rem .4rem;
+  box-sizing: border-box;
   max-width: 100%;
+  margin-inline-end: .45rem;
+  margin-block-end: .35rem;
   padding: .25rem .55rem;
   border: 1px solid #d5dacd;
   border-radius: 999px;
@@ -82,6 +75,9 @@ dd { margin: .35rem 0 0; overflow-wrap: anywhere; }
 
 .layer-picker { margin-block: 1.25rem; }
 .chart-info h2, .layer-picker h2 { margin: 0 0 .4rem; font: 400 1.15rem Georgia, serif; }
+.layer-subheading { margin-bottom: .35rem; }
+.layer-strip + .layer-subheading { margin-top: .65rem; }
+.layer-status { margin: .25rem 0; font-size: .8rem; }
 .layer-strip {
   display: flex;
   flex-wrap: wrap;
@@ -103,6 +99,11 @@ dd { margin: .35rem 0 0; overflow-wrap: anywhere; }
 }
 .layer-group label:has(input:disabled) { color: #607066; cursor: default; }
 .layer-group input { margin: 0; width: 1rem; height: 1rem; accent-color: #234c3a; }
+.layer-group small { color: #4a6054; }
+.layer-group-label > small { font-weight: 400; }
+.layer-delete-actions { display: inline-flex; gap: .35rem; }
+.layer-delete { padding: .22rem .45rem; border-color: #d5dacd; background: transparent; color: #67554a; }
+.layer-delete:hover { background: #ede8dd; }
 
 .palace-chart {
   margin-block: 1.25rem;
@@ -111,23 +112,30 @@ dd { margin: .35rem 0 0; overflow-wrap: anywhere; }
   border-radius: .75rem;
   background: #fdfcf8;
 }
+.save-chart { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; font-size: .85rem; }
+.save-chart label { display: grid; gap: .3rem; max-width: 100%; }
+.save-chart input { box-sizing: border-box; min-width: 0; max-width: 100%; padding: .5rem; border: 1px solid #718477; border-radius: .35rem; font: inherit; }
+.save-chart button { padding: .5rem .7rem; }
+.save-chart [role] { flex-basis: 100%; }
 
 .chart-heading {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
+  justify-content: space-between;
   gap: .65rem;
   margin-bottom: .85rem;
 }
+.chart-heading-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: .65rem; }
 
 .chart-heading h2, .palace-details h3 {
   margin: 0;
   font: 400 1.75rem Georgia, serif;
 }
 
-.chart-heading > span { color: #4a6054; }
+.chart-heading-title > span { color: #4a6054; }
 .chart-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(11rem, .45fr); gap: 1.4rem; }
-.palace-board { width: 100%; max-width: 33rem; justify-self: center; }
+.palace-board { width: 100%; max-width: 33rem; margin-inline: auto; }
 
 .compass-label {
   padding-block: .45rem;

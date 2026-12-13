@@ -8,11 +8,10 @@ import type { ChartType } from '@jaycee/qimen-engine';
 import { Account, useAccountSession } from './account';
 import { ChartMetadata, MetadataItem } from './chart-metadata';
 import { chartTypes, FourPillars } from './chart-scales';
-import { initialLayerSelection, LayerPicker, normalizeLayerSelection } from './chart-layers';
-import type { ChartOverlay, LayerSelection, PalaceLayer } from './chart-layers';
+import { initialLayerSelection, LayerPicker } from './chart-layers';
+import type { ChartOverlay, LayerSelection, LayerSource, PalaceLayer } from './chart-layers';
 import { PalaceChart } from './palace-chart';
-import { SavedCharts } from './saved-charts';
-import type { BirthProfile, SavedChart } from './supabase';
+import { SaveChartForm, SavedLayerControls, selectedSavedSources, useSavedCharts } from './saved-charts';
 import { timeZoneGroups } from './time-zone-options';
 import './style.css';
 
@@ -24,8 +23,8 @@ function currentTimeInZone(timeZone: string) {
 
 function CalendarPreview({ session }: { readonly session: ReturnType<typeof useAccountSession> }) {
   const ownerId = session?.user.id;
+  const library = useSavedCharts(Boolean(ownerId));
   const [selection, setSelection] = useState<LayerSelection>(initialLayerSelection);
-  const [activeProfiles, setActiveProfiles] = useState<readonly BirthProfile[]>([]);
   const [initialTime] = useState(() => currentTimeInZone(Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'));
   const [submittedTime, submitChart] = useState<CivilTimeInput>({
     instant: initialTime.instant, timeZone: initialTime.timeZone,
@@ -50,27 +49,31 @@ function CalendarPreview({ session }: { readonly session: ReturnType<typeof useA
   }), [submittedTime]);
   const referenceChart = charts.find(({ reading }) => reading)?.reading;
   const visibleCharts = charts.filter(({ chartType }) => selection[chartType].length > 0);
-  const overlays = visibleCharts.flatMap(({ chartType, reading }) =>
-    reading ? [{ ...reading, chartType, layers: selection[chartType] }] : [],
-  );
-  const natalCharts = useMemo(() => activeProfiles.map((profile, index) => {
+  const defaultOverlays = visibleCharts.flatMap(({ chartType, label, reading }) => {
+    if (!reading) return [];
+    const { instant, timeZone } = reading.structure.calendar.civilTime;
+    const source: LayerSource = { chartType, label, instant, timeZone, layers: selection[chartType] };
+    const overlay: ChartOverlay = { ...reading, chartType, layers: source.layers };
+    return [{ overlay, source }];
+  });
+  const savedOverlays = useMemo(() => selectedSavedSources(library.charts, library.checked).map(({ source, id, name, marker }) => {
     try {
       const reading = calculateRotatingChart({
-        chartType: 'hour',
-        time: { instant: new Date(profile.birth_instant).toISOString(), timeZone: profile.time_zone },
+        chartType: source.chartType,
+        time: { instant: new Date(source.instant).toISOString(), timeZone: source.timeZone },
         calendar: { clock: 'civil', dayBoundary: 'midnight' },
       });
       const overlay: ChartOverlay = {
-        ...reading, chartType: 'hour', layers: initialLayerSelection.hour,
-        source: { id: profile.id, name: profile.name, marker: `D${index + 1}` },
+        ...reading, chartType: source.chartType, layers: source.layers, source: { id, name, marker },
       };
-      return { overlay };
+      return { overlay, source };
     } catch (reason) {
-      return { error: `${profile.name} · ${reason instanceof Error ? reason.message : String(reason)}` };
+      return { error: `${name} · ${reason instanceof Error ? reason.message : String(reason)}` };
     }
-  }), [activeProfiles]);
+  }), [library.charts, library.checked]);
+  const displayed = [...defaultOverlays, ...savedOverlays.flatMap((entry) => entry.overlay ? [entry] : [])];
   const errors = Array.from(new Set([
-    ...(referenceChart ? visibleCharts : charts), ...natalCharts,
+    ...(referenceChart ? visibleCharts : charts), ...savedOverlays,
   ].flatMap(({ error }) => error ? [error] : [])));
 
   function changeLayer(chartType: ChartType, layer: PalaceLayer, checked: boolean) {
@@ -89,15 +92,6 @@ function CalendarPreview({ session }: { readonly session: ReturnType<typeof useA
     const now = currentTimeInZone(timeZone);
     setDateTimeDraft(now.localDateTime.slice(0, 19));
     submitChart({ instant: now.instant, timeZone });
-  }
-
-  function openSavedChart(chart: SavedChart, profiles: readonly BirthProfile[]) {
-    const time = resolveCivilTime({ instant: new Date(chart.chart_instant).toISOString(), timeZone: chart.time_zone });
-    setDateTimeDraft(time.localDateTime.slice(0, 19));
-    setTimeZone(time.timeZone);
-    submitChart({ instant: time.instant, timeZone: time.timeZone });
-    setSelection(normalizeLayerSelection(chart.layers));
-    setActiveProfiles(profiles);
   }
 
   return (
@@ -138,28 +132,33 @@ function CalendarPreview({ session }: { readonly session: ReturnType<typeof useA
         {referenceChart && (
           <section className="chart-info" aria-labelledby="chart-info-heading">
             <h2 id="chart-info-heading">Chart Infos</h2>
-            <dl className="chart-metadata">
-              <FourPillars pillars={referenceChart.pillars} />
-              {visibleCharts.map(({ chartType, label, reading }) => reading && (
-                <ChartMetadata key={chartType} reading={reading.structure} prefix={visibleCharts.length > 1 ? `${label} ` : ''} />
-              ))}
-              <MetadataItem label="Time zone" text={`UTC${referenceChart.structure.calendar.civilTime.utcOffset}`} />
-            </dl>
+            <div className="chart-info-group">
+              <h3>Pillars</h3>
+              <dl className="chart-metadata"><FourPillars pillars={referenceChart.pillars} /></dl>
+            </div>
+            <div className="chart-info-group">
+              <h3>Settings</h3>
+              <dl className="chart-metadata">
+                {visibleCharts.map(({ chartType, label, reading }) => reading && (
+                  <ChartMetadata key={chartType} reading={reading.structure} prefix={visibleCharts.length > 1 ? `${label} ` : ''} />
+                ))}
+                <MetadataItem label="Time zone" text={`UTC${referenceChart.structure.calendar.civilTime.utcOffset}`} />
+              </dl>
+            </div>
           </section>
         )}
       </section>
-      <LayerPicker selection={selection} onChange={changeLayer} />
-      {ownerId && referenceChart && (
-        <SavedCharts
-          key={ownerId}
-          chartTime={referenceChart.structure.calendar.civilTime}
-          layers={selection}
-          activeProfiles={activeProfiles}
-          onProfilesChange={setActiveProfiles}
-          onOpen={openSavedChart}
+      <LayerPicker selection={selection} onChange={changeLayer} saved={ownerId ? <SavedLayerControls library={library} /> : undefined} />
+      {referenceChart && (
+        <PalaceChart
+          overlays={displayed.map(({ overlay }) => overlay)}
+          headingAction={ownerId && (
+            <SaveChartForm canSave={displayed.length > 0 && !library.loading} save={(name) =>
+              library.save(name, referenceChart.structure.calendar.civilTime, displayed.map(({ source }) => source))
+            } />
+          )}
         />
       )}
-      {referenceChart && <PalaceChart overlays={[...overlays, ...natalCharts.flatMap(({ overlay }) => overlay ? [overlay] : [])]} />}
     </main>
   );
 }

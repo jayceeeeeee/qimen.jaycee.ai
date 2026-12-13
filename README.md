@@ -28,7 +28,7 @@ Copy `apps/plotter/.env.example` to `apps/plotter/.env.local` and set the hosted
 
 In Supabase Authentication, enable email and password sign-in and email confirmation. For local testing, add `http://localhost:5173/` to **URL Configuration → Redirect URLs**. Set **Site URL** to the public plotter address once deployed and allow its URL as well. Open confirmation links in the browser that started signup so the client can complete the PKCE exchange. Configure a custom SMTP provider such as Resend to send confirmation emails to public users. [Redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls) · [Custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp)
 
-Once signed in, open **Saved charts**, create a birth profile, then check it to overlay its birth Hour chart. Check more profiles to compare them on the same board. **Save current chart** stores the selected profiles, the active forecast layers, the plotted instant and its zone. Open a saved combination to restore those choices. Supabase restricts both tables to their owner's account.
+Once signed in, name the chart beside the **Nine palaces** heading and choose **Save chart**. It records the active layers with their original plotted times and zones. Use **Fractal layers → Saved** to combine individual saved layers with the live board or to delete a saved chart. Supabase limits access to the owner.
 
 - [Architecture](docs/ARCHITECTURE.md)
 - [Calculation methods and reference charts](docs/QIMEN_CALCULATION.md)

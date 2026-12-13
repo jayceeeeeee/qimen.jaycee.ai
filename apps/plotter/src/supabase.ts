@@ -1,14 +1,7 @@
 /// <reference types="vite/client" />
 
 import { createClient } from '@supabase/supabase-js';
-import type { LayerSelection } from './chart-layers';
-
-export type BirthProfile = {
-  id: string;
-  name: string;
-  birth_instant: string;
-  time_zone: string;
-};
+import type { LayerSelection, LayerSource } from './chart-layers';
 
 export type SavedChart = {
   id: string;
@@ -16,7 +9,7 @@ export type SavedChart = {
   chart_instant: string;
   time_zone: string;
   layers: LayerSelection;
-  profile_ids: string[];
+  layer_sources: LayerSource[] | null;
 };
 
 type OwnedTable<Row extends { id: string }> = {
@@ -29,7 +22,6 @@ type OwnedTable<Row extends { id: string }> = {
 type Database = {
   public: {
     Tables: {
-      qimen_birth_profiles: OwnedTable<BirthProfile>;
       qimen_saved_charts: OwnedTable<SavedChart>;
     };
     Views: Record<never, never>;
