@@ -12,10 +12,10 @@ export type SavedChart = {
   layer_sources: LayerSource[] | null;
 };
 
-type OwnedTable<Row extends { id: string }> = {
+type OwnedTable<Row extends { id: string; name: string }> = {
   Row: Row & { owner_id: string; created_at: string };
   Insert: Omit<Row, 'id'>;
-  Update: never;
+  Update: Pick<Row, 'name'>;
   Relationships: [];
 };
 

@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { CivilTime } from '@jaycee/calendar';
-import { allowedLayers, normalizeLayerSelection, palaceLayers } from './chart-layers';
+import { allowedLayers, LayerActions, normalizeLayerSelection, palaceLayers } from './chart-layers';
 import type { LayerSource, PalaceLayer } from './chart-layers';
 import { chartTypes } from './chart-scales';
 import { supabase } from './supabase';
@@ -32,6 +32,24 @@ function chartEntry(chart: SavedChart): ChartEntry {
 
 function layerKey(chartId: string, index: number, layer: PalaceLayer) {
   return `${chartId}:${index}:${layer}`;
+}
+
+function SavedSourceDate({ source }: { readonly source: LayerSource }) {
+  const instant = new Date(source.instant);
+  if (!Number.isFinite(instant.getTime())) return null;
+  try {
+    const formatted = new Intl.DateTimeFormat('fr-FR', {
+      dateStyle: 'medium', timeStyle: 'short', timeZone: source.timeZone,
+    }).format(instant);
+    return (
+      <small className="saved-source-date">
+        <span aria-hidden="true">· </span>
+        <time dateTime={instant.toISOString()} title={source.timeZone} lang="fr">{formatted}</time>
+      </small>
+    );
+  } catch {
+    return null;
+  }
 }
 
 function errorText(error: unknown) {
@@ -75,6 +93,20 @@ export function useSavedCharts(enabled: boolean) {
     });
   }
 
+  function display(chart: ChartEntry, active: boolean) {
+    setChecked((current) => {
+      const next = new Set(current);
+      chart.sources.forEach(({ layers }, index) => {
+        for (const layer of layers) {
+          const key = layerKey(chart.id, index, layer);
+          if (active) next.add(key);
+          else next.delete(key);
+        }
+      });
+      return next;
+    });
+  }
+
   async function save(name: string, chartTime: CivilTime, sources: readonly LayerSource[]) {
     if (!supabase || !sources.length) return;
     const { data, error: failure } = await supabase.from('qimen_saved_charts').insert({
@@ -93,7 +125,15 @@ export function useSavedCharts(enabled: boolean) {
     setChecked((current) => new Set([...current].filter((key) => !key.startsWith(`${id}:`))));
   }
 
-  return { charts, checked, loading, error, toggle, save, remove };
+  async function rename(id: string, name: string) {
+    if (!supabase) return;
+    const { data, error: failure } = await supabase.from('qimen_saved_charts')
+      .update({ name }).eq('id', id).select('name').single();
+    if (failure) throw failure;
+    setCharts((current) => current.map((chart) => chart.id === id ? { ...chart, name: data.name } : chart));
+  }
+
+  return { charts, checked, loading, error, toggle, display, save, remove, rename };
 }
 
 export function selectedSavedSources(charts: readonly ChartEntry[], checked: ReadonlySet<string>) {
@@ -109,21 +149,38 @@ export function selectedSavedSources(charts: readonly ChartEntry[], checked: Rea
 }
 
 export function SavedLayerControls({ library }: { readonly library: ReturnType<typeof useSavedCharts> }) {
-  const [confirmId, setConfirmId] = useState('');
+  const [editing, setEditing] = useState<{ id: string; action: 'rename' | 'delete' }>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  async function remove(id: string) {
+  async function applyEdit(action: () => Promise<void>) {
+    if (busy) return;
     setBusy(true);
     setError('');
     try {
-      await library.remove(id);
-      setConfirmId('');
+      await action();
+      setEditing(undefined);
     } catch (reason) {
       setError(errorText(reason));
     } finally {
       setBusy(false);
     }
+  }
+
+  function rename(event: FormEvent<HTMLFormElement>, id: string) {
+    event.preventDefault();
+    const name = String(new FormData(event.currentTarget).get('name')).trim();
+    if (!name) {
+      setError('Enter a chart name.');
+      return;
+    }
+    void applyEdit(() => library.rename(id, name));
+  }
+
+  function edit(id: string, action: 'rename' | 'delete') {
+    if (busy) return;
+    setError('');
+    setEditing({ id, action });
   }
 
   return (
@@ -132,28 +189,56 @@ export function SavedLayerControls({ library }: { readonly library: ReturnType<t
       {(library.error || error) && <p className="layer-status" role="alert">{error || library.error}</p>}
       {!library.loading && !library.error && !library.charts.length && <p className="layer-status">No saved charts yet.</p>}
       <div className="layer-strip">
-        {library.charts.map((chart, chartIndex) => (
+        {library.charts.map((chart, chartIndex) => {
+          const firstSource = chart.sources[0];
+          const hasDifferentTimes = chart.sources.some((source) =>
+            source.timeZone !== firstSource.timeZone || Date.parse(source.instant) !== Date.parse(firstSource.instant),
+          );
+          return (
           <div className="layer-group" key={chart.id} role="group" aria-label={chart.name}>
-            <span className="layer-group-label">{chart.name} <small>· S{chartIndex + 1}</small></span>
-            {chart.sources.flatMap((source, index) => palaceLayers.filter(({ id }) => source.layers.includes(id)).map(({ id, label }) => {
-              const key = layerKey(chart.id, index, id);
-              return (
-                <label key={key} title={`${source.label} · ${source.instant} · ${source.timeZone}`}>
-                  <input type="checkbox" checked={library.checked.has(key)}
-                    aria-label={`${chart.name} ${source.label} ${label}`}
-                    onChange={(event) => library.toggle(chart.id, index, id, event.currentTarget.checked)} />
-                  {chart.sources.length > 1 && <small>{`S${chartIndex + 1}.${index + 1} · ${source.label}`}</small>}{label}
-                </label>
-              );
-            }))}
-            {confirmId === chart.id ? (
-              <span className="layer-delete-actions">
-                <button type="button" className="layer-delete" disabled={busy} onClick={() => void remove(chart.id)}>Confirm delete</button>
-                <button type="button" className="layer-delete" disabled={busy} onClick={() => setConfirmId('')}>Cancel</button>
+            <LayerActions name={chart.name} actions={[
+              { label: 'Display all', run: () => library.display(chart, true) },
+              { label: 'Display nothing', run: () => library.display(chart, false) },
+              { label: 'Rename', run: () => edit(chart.id, 'rename') },
+              { label: 'Delete', run: () => edit(chart.id, 'delete') },
+            ]}>{chart.name} <small>· S{chartIndex + 1}</small></LayerActions>
+            {firstSource && !hasDifferentTimes && <SavedSourceDate source={firstSource} />}
+            {editing?.id === chart.id && (editing.action === 'rename' ? (
+              <form className="layer-edit" onSubmit={(event) => rename(event, chart.id)}>
+                <input aria-label="Chart name" name="name" defaultValue={chart.name} required maxLength={80} disabled={busy} autoFocus />
+                <button type="submit" className="layer-edit-button" disabled={busy}>Save</button>
+                <button type="button" className="layer-edit-button" disabled={busy} onClick={() => setEditing(undefined)}>Cancel</button>
+              </form>
+            ) : (
+              <span className="layer-edit">
+                <button type="button" className="layer-edit-button" disabled={busy} onClick={() => void applyEdit(() => library.remove(chart.id))}>Confirm delete</button>
+                <button type="button" className="layer-edit-button" disabled={busy} onClick={() => setEditing(undefined)}>Cancel</button>
               </span>
-            ) : <button type="button" className="layer-delete" disabled={busy} aria-label={`Delete ${chart.name}`} onClick={() => setConfirmId(chart.id)}>Delete</button>}
+            ))}
+            {chart.sources.map((source, index) => {
+              const marker = `S${chartIndex + 1}.${index + 1} · ${source.label}`;
+              return (
+                <Fragment key={index}>
+                  {hasDifferentTimes && (
+                    <span className="saved-source-heading"><small>{marker}</small> <SavedSourceDate source={source} /></span>
+                  )}
+                  {palaceLayers.filter(({ id }) => source.layers.includes(id)).map(({ id, label }) => {
+                    const key = layerKey(chart.id, index, id);
+                    return (
+                      <label key={key} title={`${source.label} · ${source.instant} · ${source.timeZone}`}>
+                        <input type="checkbox" checked={library.checked.has(key)}
+                          aria-label={`${chart.name} ${source.label} ${label}`}
+                          onChange={(event) => library.toggle(chart.id, index, id, event.currentTarget.checked)} />
+                        {chart.sources.length > 1 && <small>{marker}</small>}{label}
+                      </label>
+                    );
+                  })}
+                </Fragment>
+              );
+            })}
           </div>
-        ))}
+          );
+        })}
       </div>
     </>
   );

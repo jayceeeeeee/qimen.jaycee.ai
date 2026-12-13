@@ -83,6 +83,10 @@ function CalendarPreview({ session }: { readonly session: ReturnType<typeof useA
     }));
   }
 
+  function displayDefaultLayers(chartType: ChartType, active: boolean) {
+    setSelection((current) => ({ ...current, [chartType]: active ? initialLayerSelection.hour : [] }));
+  }
+
   function update(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     submitChart({ localDateTime: dateTimeDraft, timeZone });
@@ -130,8 +134,8 @@ function CalendarPreview({ session }: { readonly session: ReturnType<typeof useA
       <section aria-live="polite">
         {errors.map((error) => <p role="alert" key={error}>{error}</p>)}
         {referenceChart && (
-          <section className="chart-info" aria-labelledby="chart-info-heading">
-            <h2 id="chart-info-heading">Chart Infos</h2>
+          <details className="chart-info panel-disclosure" aria-labelledby="chart-info-heading">
+            <summary><h2 id="chart-info-heading">Chart Infos</h2></summary>
             <div className="chart-info-group">
               <h3>Pillars</h3>
               <dl className="chart-metadata"><FourPillars pillars={referenceChart.pillars} /></dl>
@@ -145,10 +149,11 @@ function CalendarPreview({ session }: { readonly session: ReturnType<typeof useA
                 <MetadataItem label="Time zone" text={`UTC${referenceChart.structure.calendar.civilTime.utcOffset}`} />
               </dl>
             </div>
-          </section>
+          </details>
         )}
       </section>
-      <LayerPicker selection={selection} onChange={changeLayer} saved={ownerId ? <SavedLayerControls library={library} /> : undefined} />
+      <LayerPicker selection={selection} onChange={changeLayer} onDisplay={displayDefaultLayers}
+        saved={ownerId ? <SavedLayerControls library={library} /> : undefined} />
       {referenceChart && (
         <PalaceChart
           overlays={displayed.map(({ overlay }) => overlay)}
