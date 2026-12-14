@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId } from 'react';
 import type { ReactNode } from 'react';
 import type { EarthlyBranch } from '@jaycee/calendar';
 import { deities, doors, elementNames, heavenlyStemNames, palaces, southUpPalaceRows, stars } from '@jaycee/qimen-data';
@@ -59,7 +59,7 @@ function BranchDetail({ id }: { readonly id: EarthlyBranch }) {
 function PalaceConvergence({ palaceId, overlays }: { palaceId: PalaceId; overlays: readonly ChartOverlay[] }) {
   const { rows, total, peak } = palaceConvergence(palaceId, overlays);
   return (
-    <section className="palace-chart-details">
+    <section className="palace-convergence">
       <h4>Sefirot convergence</h4>
       <p className="convergence-summary">Palace + {total - 1} visible {total === 2 ? 'symbol' : 'symbols'}</p>
       {rows.map(({ name, count }) => (
@@ -205,13 +205,14 @@ function PalaceLayerDetails({ overlay, palaceId }: { readonly overlay: ChartOver
   );
 }
 
-export function PalaceChart({ overlays, headingAction }: {
+export function PalaceChart({ overlays, headingAction, selectedId = 'center', onSelect }: {
+  readonly selectedId?: PalaceId;
+  readonly onSelect?: (id: PalaceId) => void;
   readonly overlays: readonly ChartOverlay[];
   readonly headingAction?: ReactNode;
 }) {
   const headingId = useId();
   const detailsId = useId();
-  const [selectedId, select] = useState<PalaceId>('center');
   const selected = southUpPalaces.find(({ id }) => id === selectedId)!;
   const describeSources = overlays.length > 1 || Boolean(overlays[0]?.source);
 
@@ -245,7 +246,7 @@ export function PalaceChart({ overlays, headingAction }: {
                     aria-label={label.join(' ')}
                     aria-pressed={selectedId === palace.id}
                     aria-controls={detailsId}
-                    onClick={() => select(palace.id)}
+                    onClick={() => onSelect?.(palace.id)}
                   >
                     <span className="palace-coordinate">
                       <span>{palace.direction === 'center' ? 'Center' : palace.direction} · <span lang="zh-Hant">{palace.chineseName}</span></span>
@@ -261,6 +262,7 @@ export function PalaceChart({ overlays, headingAction }: {
         </div>
         <aside className="palace-details" id={detailsId} aria-live="polite">
           <h3>{selected.englishName} <span lang="zh-Hant">{selected.chineseName}</span></h3>
+          <PalaceConvergence palaceId={selectedId} overlays={overlays} />
           <dl>
             <div><dt>Luo Shu</dt><dd>{selected.luoShuNumber}</dd></div>
             <div><dt>Palace element</dt><dd>{elementNames[selected.element]}</dd></div>
@@ -278,7 +280,6 @@ export function PalaceChart({ overlays, headingAction }: {
               </section>
             );
           })}
-          <PalaceConvergence palaceId={selectedId} overlays={overlays} />
         </aside>
       </div>
     </section>

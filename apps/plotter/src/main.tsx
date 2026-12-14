@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { resolveCivilTime } from '@jaycee/calendar';
@@ -9,6 +9,7 @@ import { Account, useAccountSession } from './account';
 import { ChartInfos } from './chart-infos';
 import { chartTypes } from './chart-scales';
 import { initialLayerSelection, LayerPicker } from './chart-layers';
+import { readLayerPreferences, writeLayerPreferences } from './layer-preferences';
 import type { ChartOverlay, LayerSelection, LayerSource, PalaceLayer } from './chart-layers';
 import { PalaceChart } from './palace-chart';
 import { SaveChartForm, SavedLayerControls, selectedSavedSources, useSavedCharts } from './saved-charts';
@@ -23,8 +24,13 @@ function currentTimeInZone(timeZone: string) {
 
 function CalendarPreview({ session }: { readonly session: ReturnType<typeof useAccountSession> }) {
   const ownerId = session?.user.id;
-  const library = useSavedCharts(Boolean(ownerId));
-  const [selection, setSelection] = useState<LayerSelection>(initialLayerSelection);
+  const [preferences] = useState(() => readLayerPreferences(ownerId));
+  const library = useSavedCharts(Boolean(ownerId), preferences.checked);
+  const [selection, setSelection] = useState<LayerSelection>(preferences.selection);
+  const [palaceId, setPalaceId] = useState(preferences.palaceId);
+  useEffect(() => {
+    writeLayerPreferences(ownerId, selection, library.checked, palaceId);
+  }, [ownerId, selection, library.checked, palaceId]);
   const [initialTime] = useState(() => currentTimeInZone(Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'));
   const [submittedTime, submitChart] = useState<CivilTimeInput>({
     instant: initialTime.instant, timeZone: initialTime.timeZone,
@@ -149,6 +155,8 @@ function CalendarPreview({ session }: { readonly session: ReturnType<typeof useA
         saved={ownerId ? <SavedLayerControls library={library} /> : undefined} />
       {boardTime && (
         <PalaceChart
+          selectedId={palaceId}
+          onSelect={setPalaceId}
           overlays={displayed.map(({ overlay }) => overlay)}
           headingAction={ownerId && (
             <SaveChartForm canSave={displayed.length > 0 && !library.loading} save={(name) =>

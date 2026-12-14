@@ -17,7 +17,9 @@ The development server prints the local URL. Vite builds the production site in 
 
 The time-zone menu starts at UTC and groups cities by the offset for the entered local date and time. **Now** calculates the chart for the current instant in the selected zone. The plotter uses Zhi Run for Hour charts.
 
-At startup the plotter shows the four pillars and all five **Hour** layers for the current time. Use **Fractal layers** to combine Earth Stem, Heaven Stem, Stars, Doors and Deities from Hour, Day, Month and Year on the same board. Day uses the selected local date, Month changes at the solar month's sectional term, and Year changes at Lichun. Select a palace to see its fixed Jaycee Sephirah.
+On first use the plotter shows the four pillars and all five **Hour** layers for the current time. Use **Fractal layers** to combine Earth Stem, Heaven Stem, Stars, Doors and Deities from Hour, Day, Month and Year on the same board. Day uses the selected local date, Month changes at the solar month's sectional term, and Year changes at Lichun. Select a palace to see its fixed Jaycee Sephirah.
+
+The browser remembers the selected palace and checked layers, including those from saved charts, separately for each account and for guests. Reloading restores the selection and recalculates live charts for the current time. Saved charts keep their original times.
 
 To serve an existing production build locally, run `npm run preview` from `apps/plotter` and open the URL Vite prints.
 If Live Server serves the repository root on port 5500, run `npm run build` from the root and open `http://localhost:5500/apps/plotter/dist/index.html`.

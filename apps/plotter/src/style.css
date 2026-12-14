@@ -317,7 +317,8 @@ dd { margin: .35rem 0 0; overflow-wrap: anywhere; }
 .palace-details dd:first-letter { text-transform: uppercase; }
 .palace-detail-wide { grid-column: 1 / -1; }
 .palace-chart-details { margin-top: .85rem; padding-top: .6rem; border-top: 1px solid #d5dacd; }
-.palace-chart-details h4 { margin: 0; font-size: .9rem; }
+.palace-convergence { margin-top: .85rem; padding-bottom: .75rem; border-bottom: 1px solid #d5dacd; }
+.palace-convergence h4, .palace-chart-details h4 { margin: 0; font-size: .9rem; }
 .convergence-summary { margin: .2rem 0 .45rem; color: #536453; font-size: .76rem; }
 .sefira-row {
   display: grid;

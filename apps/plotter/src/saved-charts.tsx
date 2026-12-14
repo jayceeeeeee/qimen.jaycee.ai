@@ -57,9 +57,9 @@ function errorText(error: unknown) {
     ? error.message : 'The request failed. Try again.';
 }
 
-export function useSavedCharts(enabled: boolean) {
+export function useSavedCharts(enabled: boolean, initialChecked: ReadonlySet<string>) {
   const [charts, setCharts] = useState<readonly ChartEntry[]>([]);
-  const [checked, setChecked] = useState<ReadonlySet<string>>(() => new Set());
+  const [checked, setChecked] = useState(initialChecked);
   const [loading, setLoading] = useState(enabled);
   const [error, setError] = useState('');
 

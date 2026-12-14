@@ -222,7 +222,7 @@ it('superposes only the selected layers of each timeframe', () => {
   expect(board).not.toContain('palace-layer-heaven');
   expect(details).toContain('<h4>Hour</h4>');
   expect(details).toContain('<dt>Earth stem</dt>');
-  expect(details.indexOf('Sefirot convergence')).toBeGreaterThan(details.lastIndexOf('</dl>'));
+  expect(details.split('<dl>')[0]).toContain('<h4>Sefirot convergence</h4>');
   expect(details).not.toContain('Center stem on the Heaven plate');
 });
 
