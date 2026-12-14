@@ -1,3 +1,4 @@
+import { useI18n } from './i18n';
 import type { EarthlyBranch } from '@jaycee/calendar';
 import { elementNames, heavenlyStemNames } from '@jaycee/qimen-data';
 import type { FourPillars as Pillars } from '@jaycee/qimen-engine';
@@ -21,13 +22,19 @@ export const branches = {
 } as const satisfies Record<EarthlyBranch, { chinese: string; animal: string }>;
 
 export function FourPillars({ pillars }: { readonly pillars: Pillars }) {
+  const { language, t } = useI18n();
   return pillarsOrder.map(({ id, label }) => {
     const pillar = pillars[id];
     const stem = heavenlyStemNames[pillar.stem];
     const branch = branches[pillar.branch];
     const pinyin = [pillar.stem, pillar.branch].map((word) => word[0].toUpperCase() + word.slice(1)).join(' ');
+    const element = t(elementNames[stem.element]);
+    const animal = t(branch.animal);
+    const description = language === 'fr'
+      ? `${animal} ${stem.element === 'water' ? 'd’' : 'de '}${element.toLowerCase()}`
+      : `${element} ${animal}`;
     return (
-      <MetadataItem key={id} label={label} chinese={stem.chineseName + branch.chinese} text={`${pinyin} · ${elementNames[stem.element]} ${branch.animal}`} />
+      <MetadataItem key={id} label={t(label)} chinese={stem.chineseName + branch.chinese} text={`${pinyin} · ${description}`} />
     );
   });
 }

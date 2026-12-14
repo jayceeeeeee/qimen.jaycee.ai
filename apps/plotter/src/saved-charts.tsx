@@ -1,3 +1,4 @@
+import { type Translate, useI18n } from './i18n';
 import { Fragment, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { CivilTime } from '@jaycee/calendar';
@@ -35,16 +36,17 @@ function layerKey(chartId: string, index: number, layer: PalaceLayer) {
 }
 
 function SavedSourceDate({ source }: { readonly source: LayerSource }) {
+  const { language } = useI18n();
   const instant = new Date(source.instant);
   if (!Number.isFinite(instant.getTime())) return null;
   try {
-    const formatted = new Intl.DateTimeFormat('fr-FR', {
+    const formatted = new Intl.DateTimeFormat(language === 'fr' ? 'fr-FR' : 'en-GB', {
       dateStyle: 'medium', timeStyle: 'short', timeZone: source.timeZone,
     }).format(instant);
     return (
       <small className="saved-source-date">
         <span aria-hidden="true">· </span>
-        <time dateTime={instant.toISOString()} title={source.timeZone} lang="fr">{formatted}</time>
+        <time dateTime={instant.toISOString()} title={source.timeZone} lang={language}>{formatted}</time>
       </small>
     );
   } catch {
@@ -136,19 +138,20 @@ export function useSavedCharts(enabled: boolean, initialChecked: ReadonlySet<str
   return { charts, checked, loading, error, toggle, display, save, remove, rename };
 }
 
-export function selectedSavedSources(charts: readonly ChartEntry[], checked: ReadonlySet<string>) {
+export function selectedSavedSources(charts: readonly ChartEntry[], checked: ReadonlySet<string>, t: Translate) {
   return charts.flatMap((chart, chartIndex) => chart.sources.flatMap((source, index) => {
     const layers = source.layers.filter((layer) => checked.has(layerKey(chart.id, index, layer)));
     if (!layers.length) return [];
     return [{
       source: { ...source, layers },
-      id: `${chart.id}:${index}`, name: `${chart.name} · ${source.label}`,
+      id: `${chart.id}:${index}`, name: `${chart.name} · ${t(source.label)}`,
       marker: `S${chartIndex + 1}${chart.sources.length > 1 ? `.${index + 1}` : ''}`,
     }];
   }));
 }
 
 export function SavedLayerControls({ library }: { readonly library: ReturnType<typeof useSavedCharts> }) {
+  const { t } = useI18n();
   const [editing, setEditing] = useState<{ id: string; action: 'rename' | 'delete' }>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -185,9 +188,9 @@ export function SavedLayerControls({ library }: { readonly library: ReturnType<t
 
   return (
     <>
-      {library.loading && <p className="layer-status" role="status">Loading saved charts…</p>}
-      {(library.error || error) && <p className="layer-status" role="alert">{error || library.error}</p>}
-      {!library.loading && !library.error && !library.charts.length && <p className="layer-status">No saved charts yet.</p>}
+      {library.loading && <p className="layer-status" role="status">{t('Loading saved charts…')}</p>}
+      {(library.error || error) && <p className="layer-status" role="alert">{t(error || library.error, 'Impossible de charger ou de modifier les cartes. Réessayez.')}</p>}
+      {!library.loading && !library.error && !library.charts.length && <p className="layer-status">{t('No saved charts yet.')}</p>}
       <div className="layer-strip">
         {library.charts.map((chart, chartIndex) => {
           const firstSource = chart.sources[0];
@@ -197,26 +200,26 @@ export function SavedLayerControls({ library }: { readonly library: ReturnType<t
           return (
           <div className="layer-group" key={chart.id} role="group" aria-label={chart.name}>
             <LayerActions name={chart.name} actions={[
-              { label: 'Display all', run: () => library.display(chart, true) },
-              { label: 'Display nothing', run: () => library.display(chart, false) },
-              { label: 'Rename', run: () => edit(chart.id, 'rename') },
-              { label: 'Delete', run: () => edit(chart.id, 'delete') },
+              { label: t('Display all'), run: () => library.display(chart, true) },
+              { label: t('Display nothing'), run: () => library.display(chart, false) },
+              { label: t('Rename'), run: () => edit(chart.id, 'rename') },
+              { label: t('Delete'), run: () => edit(chart.id, 'delete') },
             ]}>{chart.name} <small>· S{chartIndex + 1}</small></LayerActions>
             {firstSource && !hasDifferentTimes && <SavedSourceDate source={firstSource} />}
             {editing?.id === chart.id && (editing.action === 'rename' ? (
               <form className="layer-edit" onSubmit={(event) => rename(event, chart.id)}>
-                <input aria-label="Chart name" name="name" defaultValue={chart.name} required maxLength={80} disabled={busy} autoFocus />
-                <button type="submit" className="layer-edit-button" disabled={busy}>Save</button>
-                <button type="button" className="layer-edit-button" disabled={busy} onClick={() => setEditing(undefined)}>Cancel</button>
+                <input aria-label={t('Chart name')} name="name" defaultValue={chart.name} required maxLength={80} disabled={busy} autoFocus />
+                <button type="submit" className="layer-edit-button" disabled={busy}>{t('Save')}</button>
+                <button type="button" className="layer-edit-button" disabled={busy} onClick={() => setEditing(undefined)}>{t('Cancel')}</button>
               </form>
             ) : (
               <span className="layer-edit">
-                <button type="button" className="layer-edit-button" disabled={busy} onClick={() => void applyEdit(() => library.remove(chart.id))}>Confirm delete</button>
-                <button type="button" className="layer-edit-button" disabled={busy} onClick={() => setEditing(undefined)}>Cancel</button>
+                <button type="button" className="layer-edit-button" disabled={busy} onClick={() => void applyEdit(() => library.remove(chart.id))}>{t('Confirm delete')}</button>
+                <button type="button" className="layer-edit-button" disabled={busy} onClick={() => setEditing(undefined)}>{t('Cancel')}</button>
               </span>
             ))}
             {chart.sources.map((source, index) => {
-              const marker = `S${chartIndex + 1}.${index + 1} · ${source.label}`;
+              const marker = `S${chartIndex + 1}.${index + 1} · ${t(source.label)}`;
               return (
                 <Fragment key={index}>
                   {hasDifferentTimes && (
@@ -225,11 +228,11 @@ export function SavedLayerControls({ library }: { readonly library: ReturnType<t
                   {palaceLayers.filter(({ id }) => source.layers.includes(id)).map(({ id, label }) => {
                     const key = layerKey(chart.id, index, id);
                     return (
-                      <label key={key} title={`${source.label} · ${source.instant} · ${source.timeZone}`}>
+                      <label key={key} title={`${t(source.label)} · ${source.instant} · ${source.timeZone}`}>
                         <input type="checkbox" checked={library.checked.has(key)}
-                          aria-label={`${chart.name} ${source.label} ${label}`}
+                          aria-label={`${chart.name} ${t(source.label)} ${t(label)}`}
                           onChange={(event) => library.toggle(chart.id, index, id, event.currentTarget.checked)} />
-                        {chart.sources.length > 1 && <small>{marker}</small>}{label}
+                        {chart.sources.length > 1 && <small>{marker}</small>}{t(label)}
                       </label>
                     );
                   })}
@@ -248,6 +251,7 @@ export function SaveChartForm({ canSave, save }: {
   readonly canSave: boolean;
   readonly save: (name: string) => Promise<void>;
 }) {
+  const { t } = useI18n();
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
@@ -277,10 +281,10 @@ export function SaveChartForm({ canSave, save }: {
 
   return (
     <form className="save-chart" onSubmit={submit}>
-      <label>Chart name <input name="name" required maxLength={80} disabled={busy} /></label>
-      <button type="submit" disabled={!canSave || busy}>Save chart</button>
-      {error && <span role="alert">{error}</span>}
-      {status && <span role="status">{status}</span>}
+      <label>{t('Chart name')} <input name="name" required maxLength={80} disabled={busy} /></label>
+      <button type="submit" disabled={!canSave || busy}>{t('Save chart')}</button>
+      {error && <span role="alert">{t(error, 'Impossible d’enregistrer la carte. Réessayez.')}</span>}
+      {status && <span role="status">{t(status)}</span>}
     </form>
   );
 }

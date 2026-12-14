@@ -8,7 +8,12 @@ body { margin: 0; }
 main { max-width: 57rem; margin: auto; padding: 3rem 1.25rem; }
 h1 { margin: 0; font: 400 clamp(2.4rem, 8vw, 4.2rem) Georgia, serif; }
 main > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: 1.5rem; }
-.account { position: relative; margin-inline-start: auto; font-size: .9rem; }
+.header-actions { display: flex; align-items: center; gap: .75rem; margin-inline-start: auto; font-size: .9rem; }
+.language-switch { display: flex; border: 1px solid #718477; border-radius: .35rem; }
+.language-switch button { padding: .5rem .65rem; border: 0; border-radius: .28rem; font-size: .8rem; font-weight: 600; }
+.language-switch button[aria-pressed="false"] { background: transparent; color: #234c3a; }
+.language-switch button[aria-pressed="false"]:hover { background: #e8eee1; }
+.account { position: relative; }
 .account-panel {
   position: absolute;
   inset-inline-end: 0;

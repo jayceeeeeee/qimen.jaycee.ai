@@ -1,3 +1,4 @@
+import { useI18n } from './i18n';
 import { useEffect, useId, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { Session } from '@supabase/supabase-js';
@@ -21,6 +22,7 @@ export function useAccountSession() {
 }
 
 export function Account({ session }: { readonly session: Session | null | undefined }) {
+  const { t } = useI18n();
   const panelId = useId();
   const [open, setOpen] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -75,32 +77,32 @@ export function Account({ session }: { readonly session: Session | null | undefi
   return (
     <div className="account">
       <button type="button" aria-expanded={open} aria-controls={panelId} onClick={() => setOpen(!open)}>
-        {session ? 'Account' : 'Sign in'}
+        {t(session ? 'Account' : 'Sign in')}
       </button>
       <div className="account-panel" id={panelId} hidden={!open}>
-        {session === undefined ? <p role="status">Checking session…</p> : session ? (
+        {session === undefined ? <p role="status">{t('Checking session…')}</p> : session ? (
           <>
             <p className="account-email">{session.user.email}</p>
-            <button type="button" disabled={busy} onClick={signOut}>Sign out</button>
+            <button type="button" disabled={busy} onClick={signOut}>{t('Sign out')}</button>
           </>
         ) : (
           <form onSubmit={submit}>
             <label>
-              Email
+              {t('Email')}
               <input name="email" type="email" autoComplete="email" required disabled={busy} />
             </label>
             <label>
-              Password
+              {t('Password')}
               <input name="password" type="password" autoComplete={creating ? 'new-password' : 'current-password'} required disabled={busy} />
             </label>
-            <button type="submit" disabled={busy}>{creating ? 'Create account' : 'Sign in'}</button>
+            <button type="submit" disabled={busy}>{t(creating ? 'Create account' : 'Sign in')}</button>
             <button className="account-switch" type="button" disabled={busy} onClick={() => {
               setCreating(!creating);
               setMessage(undefined);
-            }}>{creating ? 'Back to sign in' : 'Create an account'}</button>
+            }}>{t(creating ? 'Back to sign in' : 'Create an account')}</button>
           </form>
         )}
-        {message && <p role={message.error ? 'alert' : 'status'}>{message.text}</p>}
+        {message && <p role={message.error ? 'alert' : 'status'}>{t(message.text, 'La demande a échoué. Réessayez.')}</p>}
       </div>
     </div>
   );

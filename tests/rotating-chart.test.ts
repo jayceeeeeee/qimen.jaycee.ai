@@ -9,10 +9,32 @@ import { sefirotMapping } from '@jaycee/qimen-data/sefirot';
 import { palaceConvergence } from '../apps/plotter/src/convergence';
 import { PalaceChart } from '../apps/plotter/src/palace-chart';
 import { ChartInfos } from '../apps/plotter/src/chart-infos';
+import { LanguageContext } from '../apps/plotter/src/i18n';
 import { initialLayerSelection, LayerPicker } from '../apps/plotter/src/chart-layers';
 
 const calendar = { clock: 'civil', dayBoundary: 'midnight' } as const;
 const timeZone = 'Asia/Hong_Kong';
+
+it('renders French chart labels, compass points and accessible descriptions', () => {
+  const reading = chart('hour', '2026-12-12T07:32');
+  const html = renderToStaticMarkup(createElement(LanguageContext.Provider, { value: 'fr' },
+    createElement(LayerPicker, {
+      selection: initialLayerSelection, onChange: () => {}, onDisplay: () => {},
+    }),
+    createElement(ChartInfos, {
+      current: { id: 'default', title: 'Par défaut', time: reading.structure.calendar.civilTime,
+        pillars: reading.pillars, readings: [reading.structure] }, saved: [],
+    }),
+    createElement(PalaceChart, { overlays: [
+      { ...reading, chartType: 'hour', layers: initialLayerSelection.hour },
+    ] }),
+  ));
+  for (const label of ['Neuf palais', 'Palais 7, Ouest', 'SO ·', 'Convergence des séfirot',
+    'Tout afficher', 'Heure Tronc du Ciel', 'Terme solaire', 'Plateau tournant', 'Étoiles']) {
+    expect(html).toContain(label);
+  }
+  expect(html).not.toMatch(/Heaven|Earth|North|South|West|Door|Deity|Settings|Pillars|Sign in/);
+});
 
 it('shows fixed palace details after convergence with the Ba Gua element labels', () => {
   const labels = ['Water', 'Yin Earth', 'Yang Wood', 'Yin Wood', 'Earth', 'Yang Metal', 'Yin Metal', 'Yang Earth', 'Fire'];

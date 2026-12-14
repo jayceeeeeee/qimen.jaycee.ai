@@ -1,3 +1,4 @@
+import { type Language, initialLanguage, LanguageContext, rememberLanguage, useI18n } from './i18n';
 import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -22,7 +23,10 @@ function currentTimeInZone(timeZone: string) {
   return resolveCivilTime({ instant: now.toISOString(), timeZone });
 }
 
-function CalendarPreview({ session }: { readonly session: ReturnType<typeof useAccountSession> }) {
+type LanguageProps = { readonly selectLanguage: (language: Language) => void };
+
+function CalendarPreview({ session, selectLanguage }: LanguageProps & { readonly session: ReturnType<typeof useAccountSession> }) {
+  const { language, t } = useI18n();
   const ownerId = session?.user.id;
   const [preferences] = useState(() => readLayerPreferences(ownerId));
   const library = useSavedCharts(Boolean(ownerId), preferences.checked);
@@ -38,8 +42,8 @@ function CalendarPreview({ session }: { readonly session: ReturnType<typeof useA
   const [dateTimeDraft, setDateTimeDraft] = useState(initialTime.localDateTime.slice(0, 19));
   const [timeZone, setTimeZone] = useState(initialTime.timeZone);
   const zoneGroups = useMemo(
-    () => timeZoneGroups(dateTimeDraft || initialTime.localDateTime, initialTime.timeZone),
-    [dateTimeDraft, initialTime],
+    () => timeZoneGroups(dateTimeDraft || initialTime.localDateTime, initialTime.timeZone, language),
+    [dateTimeDraft, initialTime, language],
   );
   const charts = useMemo(() => chartTypes.map(({ id: chartType, label }) => {
     try {
@@ -62,7 +66,7 @@ function CalendarPreview({ session }: { readonly session: ReturnType<typeof useA
     const overlay: ChartOverlay = { ...reading, chartType, layers: source.layers };
     return [{ overlay, source, reading }];
   });
-  const savedOverlays = useMemo(() => selectedSavedSources(library.charts, library.checked).map(({ source, id, name, marker }) => {
+  const savedOverlays = useMemo(() => selectedSavedSources(library.charts, library.checked, t).map(({ source, id, name, marker }) => {
     try {
       const reading = calculateRotatingChart({
         chartType: source.chartType,
@@ -74,14 +78,14 @@ function CalendarPreview({ session }: { readonly session: ReturnType<typeof useA
       };
       return { overlay, source, reading, id, name, marker };
     } catch (reason) {
-      return { error: `${name} · ${reason instanceof Error ? reason.message : String(reason)}` };
+      return { name, error: reason instanceof Error ? reason.message : String(reason) };
     }
-  }), [library.charts, library.checked]);
+  }), [library.charts, library.checked, t]);
   const activeSavedOverlays = savedOverlays.flatMap((entry) => entry.overlay ? [entry] : []);
   const displayed = [...defaultOverlays, ...activeSavedOverlays];
   const boardTime = referenceChart?.structure.calendar.civilTime ?? activeSavedOverlays[0]?.reading.structure.calendar.civilTime;
   const currentInfo = referenceChart && {
-    id: 'default', title: 'Default', time: referenceChart.structure.calendar.civilTime,
+    id: 'default', title: t('Default'), time: referenceChart.structure.calendar.civilTime,
     pillars: referenceChart.pillars, readings: defaultOverlays.map(({ reading }) => reading.structure),
   };
   const savedInfo = activeSavedOverlays.map(({ id, name, marker, reading }) => ({
@@ -90,7 +94,11 @@ function CalendarPreview({ session }: { readonly session: ReturnType<typeof useA
   }));
   const errors = Array.from(new Set([
     ...(referenceChart ? visibleCharts : charts), ...savedOverlays,
-  ].flatMap(({ error }) => error ? [error] : [])));
+  ].flatMap((entry) => {
+    if (!entry.error) return [];
+    const message = t(entry.error, 'Calcul impossible. Vérifiez la date, l’heure et le fuseau horaire.');
+    return ['name' in entry ? `${entry.name} · ${message}` : message];
+  })));
 
   function changeLayer(chartType: ChartType, layer: PalaceLayer, checked: boolean) {
     setSelection((current) => ({
@@ -118,11 +126,14 @@ function CalendarPreview({ session }: { readonly session: ReturnType<typeof useA
     <main>
       <header>
         <h1>Jaycee Qi Men</h1>
-        <Account session={session} />
+        <div className="header-actions">
+          <LanguageSwitch selectLanguage={selectLanguage} />
+          <Account session={session} />
+        </div>
       </header>
       <form className="chart-controls" onSubmit={update}>
         <label className="chart-field">
-          Local date and time
+          {t('Local date and time')}
           <input
             type="datetime-local"
             name="localDateTime"
@@ -133,7 +144,7 @@ function CalendarPreview({ session }: { readonly session: ReturnType<typeof useA
           />
         </label>
         <label className="chart-field">
-          Time zone
+          {t('Time zone')}
           <select name="timeZone" value={timeZone} onChange={(event) => setTimeZone(event.currentTarget.value)}>
             {zoneGroups.map(({ label, options }) => (
               <optgroup key={label} label={label}>
@@ -143,8 +154,8 @@ function CalendarPreview({ session }: { readonly session: ReturnType<typeof useA
           </select>
         </label>
         <div className="chart-buttons">
-          <button type="button" className="now-button" onClick={showNow}>Now</button>
-          <button type="submit">Calculate</button>
+          <button type="button" className="now-button" onClick={showNow}>{t('Now')}</button>
+          <button type="submit">{t('Calculate')}</button>
         </div>
       </form>
       <section aria-live="polite">
@@ -169,9 +180,31 @@ function CalendarPreview({ session }: { readonly session: ReturnType<typeof useA
   );
 }
 
+function LanguageSwitch({ selectLanguage }: LanguageProps) {
+  const { language, t } = useI18n();
+  return (
+    <div className="language-switch" role="group" aria-label={t('Language')}>
+      {(['en', 'fr'] as const).map((code) => (
+        <button key={code} type="button" lang={code} aria-pressed={language === code}
+          aria-label={code === 'fr' ? 'Français' : 'English'}
+          onClick={() => selectLanguage(code)}>
+          {code.toUpperCase()}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function App() {
+  const [language, setLanguage] = useState(initialLanguage);
+  useEffect(() => { document.documentElement.lang = language; }, [language]);
   const session = useAccountSession();
-  return <CalendarPreview key={session?.user.id ?? 'guest'} session={session} />;
+  return (
+    <LanguageContext.Provider value={language}>
+      <CalendarPreview key={session?.user.id ?? 'guest'} session={session}
+        selectLanguage={(code) => { setLanguage(code); rememberLanguage(code); }} />
+    </LanguageContext.Provider>
+  );
 }
 
 createRoot(document.getElementById('root')!).render(<App />);

@@ -1,6 +1,12 @@
 import { expect, it } from 'vitest';
 import { timeZoneGroups } from '../apps/plotter/src/time-zone-options';
 
+it('localizes time zone labels without changing their identifiers', () => {
+  const options = timeZoneGroups('2026-07-15T12:00', 'Europe/Paris', 'fr').flatMap((group) => group.options);
+  expect(options).toContainEqual({ id: 'Europe/London', label: 'Londres · Europe' });
+  expect(options).toContainEqual({ id: 'America/New_York', label: 'New York · Amérique' });
+});
+
 it('shows plain city names and includes the initial browser zone even when it is an alias', () => {
   const july = timeZoneGroups('2026-07-15T12:00', 'US/Eastern').flatMap(({ options }) => options);
   expect(july.find(({ id }) => id === 'Europe/Paris')?.label).toBe('Paris · Europe');
