@@ -322,7 +322,7 @@ dd { margin: .35rem 0 0; overflow-wrap: anywhere; }
 .convergence-summary { margin: .2rem 0 .45rem; color: #536453; font-size: .76rem; }
 .sefira-row {
   display: grid;
-  grid-template-columns: 4.5rem 1fr 2ch;
+  grid-template-columns: 5.5rem 1fr 2ch;
   align-items: center;
   gap: .45rem;
   font-size: .8rem;

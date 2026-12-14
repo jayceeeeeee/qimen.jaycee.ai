@@ -62,9 +62,9 @@ function PalaceConvergence({ palaceId, overlays }: { palaceId: PalaceId; overlay
     <section className="palace-convergence">
       <h4>Sefirot convergence</h4>
       <p className="convergence-summary">Palace + {total - 1} {total === 2 ? 'symbol' : 'symbols'} counted</p>
-      {rows.map(({ name, count }) => (
+      {rows.map(({ name, count }, index) => (
         <div className="sefira-row" key={name} data-peak={count === peak}>
-          <span>{name}</span>
+          <span>{index + 1}. {name}</span>
           <span className="sefira-track" aria-hidden="true">
             <span style={{ width: `${100 * count / total}%` }} />
           </span>

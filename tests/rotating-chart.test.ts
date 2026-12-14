@@ -49,6 +49,8 @@ it('shows hosted symbols but excludes them from convergence and the gauge total'
   expect(html.match(/From Center 5/g)).toHaveLength(2);
   expect(html).toContain('Palace + 2 symbols counted');
   expect(html.match(/class="sefira-row"/g)).toHaveLength(10);
+  expect(html).toContain('1. Kether');
+  expect(html).toContain('10. Malkuth');
 });
 
 it('shows chart info for each displayed source in its own local time and zone', () => {
