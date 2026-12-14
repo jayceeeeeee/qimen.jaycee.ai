@@ -214,6 +214,7 @@ export function PalaceChart({ overlays, headingAction, selectedId = 'center', on
   const headingId = useId();
   const detailsId = useId();
   const selected = southUpPalaces.find(({ id }) => id === selectedId)!;
+  const polarity = 'polarity' in selected ? selected.polarity : undefined;
   const describeSources = overlays.length > 1 || Boolean(overlays[0]?.source);
 
   return (
@@ -263,12 +264,15 @@ export function PalaceChart({ overlays, headingAction, selectedId = 'center', on
         <aside className="palace-details" id={detailsId} aria-live="polite">
           <h3>{selected.englishName} <span lang="zh-Hant">{selected.chineseName}</span></h3>
           <PalaceConvergence palaceId={selectedId} overlays={overlays} />
-          <dl>
-            <div><dt>Luo Shu</dt><dd>{selected.luoShuNumber}</dd></div>
-            <div><dt>Palace element</dt><dd>{elementNames[selected.element]}</dd></div>
-            {selected.trigram && <div><dt>Trigram</dt><dd>{selected.pinyin}</dd></div>}
-            <div><dt>Sephirah</dt><dd>{sefirotMapping.palaces[selectedId]}</dd></div>
-          </dl>
+          <section className="palace-chart-details">
+            <h4>Palace</h4>
+            <dl>
+              <div><dt>Luo Shu</dt><dd>{selected.luoShuNumber}</dd></div>
+              <div><dt>Element</dt><dd>{polarity === 'yin' ? 'Yin ' : polarity === 'yang' ? 'Yang ' : ''}{elementNames[selected.element]}</dd></div>
+              {selected.trigram && <div><dt>Trigram</dt><dd>{selected.pinyin}</dd></div>}
+              <div><dt>Sephirah</dt><dd>{sefirotMapping.palaces[selectedId]}</dd></div>
+            </dl>
+          </section>
           {overlays.length === 1 && !describeSources && <dl><PalaceLayerDetails overlay={overlays[0]} palaceId={selectedId} /></dl>}
           {describeSources && overlays.map((overlay) => {
             const id = overlay.chartType;

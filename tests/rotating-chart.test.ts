@@ -14,6 +14,15 @@ import { initialLayerSelection, LayerPicker } from '../apps/plotter/src/chart-la
 const calendar = { clock: 'civil', dayBoundary: 'midnight' } as const;
 const timeZone = 'Asia/Hong_Kong';
 
+it('shows fixed palace details after convergence with the Ba Gua element labels', () => {
+  const labels = ['Water', 'Yin Earth', 'Yang Wood', 'Yin Wood', 'Earth', 'Yang Metal', 'Yin Metal', 'Yang Earth', 'Fire'];
+  for (const { id, luoShuNumber } of palaces) {
+    const html = renderToStaticMarkup(createElement(PalaceChart, { overlays: [], selectedId: id }));
+    expect(html).toMatch(/Sefirot convergence.*<h4>Palace<\/h4>/s);
+    expect(html).toContain(`<dt>Element</dt><dd>${labels[luoShuNumber - 1]}</dd>`);
+  }
+});
+
 it('counts the palace once across live and saved layers, ignoring hidden symbols', () => {
   const reading = chart('hour', '2026-12-12T07:32');
   const live = {
