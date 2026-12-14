@@ -5,12 +5,42 @@ import { resolveCivilTime, sexagenaryPillar, solarTermsForYear } from '@jaycee/c
 import { palaces, southUpPalaceRows } from '@jaycee/qimen-data';
 import { branchPalaces, calculateChartMarkers, calculatePeriodLuckPlate, calculateRotatingChart } from '@jaycee/qimen-engine';
 import type { ChartType, RotatingChartInput } from '@jaycee/qimen-engine';
+import { sefirotMapping } from '@jaycee/qimen-data/sefirot';
+import { palaceConvergence } from '../apps/plotter/src/convergence';
 import { PalaceChart } from '../apps/plotter/src/palace-chart';
 import { ChartInfos } from '../apps/plotter/src/chart-infos';
 import { initialLayerSelection, LayerPicker } from '../apps/plotter/src/chart-layers';
 
 const calendar = { clock: 'civil', dayBoundary: 'midnight' } as const;
 const timeZone = 'Asia/Hong_Kong';
+
+it('counts the palace once across live and saved layers, ignoring hidden symbols', () => {
+  const reading = chart('hour', '2026-12-12T07:32');
+  const live = {
+    ...reading, chartType: 'hour', layers: ['doors'],
+    doorPlate: { ...reading.doorPlate, palaces: { ...reading.doorPlate.palaces, east: 'harm' } },
+  } as const;
+  const saved = {
+    ...reading, chartType: 'day', layers: ['stars'],
+    source: { id: 'saved', name: 'Reference', marker: 'S1' },
+    heavenPlate: { ...reading.heavenPlate, palaces: {
+      ...reading.heavenPlate.palaces, east: { heavenStems: ['ji'], starIds: ['tian-chong'] },
+    } },
+  } as const;
+  const result = palaceConvergence('east', [live, saved]);
+  expect(result.total).toBe(3);
+  expect(result.rows).toHaveLength(10);
+  expect(result.rows[2]).toEqual({ name: 'Binah', count: 3 });
+  expect(palaceConvergence('east', []).total).toBe(1);
+});
+
+it('counts hosted symbols only in the receiving palace and shows all ten gauges', () => {
+  const overlay = { ...chart('hour', '2026-12-12T07:32'), chartType: 'hour', layers: ['stars', 'heaven'] } as const;
+  expect(palaceConvergence(overlay.heavenPlate.centerHostPalaceId, [overlay]).total).toBe(5);
+  expect(palaceConvergence('center', [overlay]).total).toBe(1);
+  const html = renderToStaticMarkup(createElement(PalaceChart, { overlays: [overlay] }));
+  expect(html.match(/class="sefira-row"/g)).toHaveLength(10);
+});
 
 it('shows chart info for each displayed source in its own local time and zone', () => {
   const live = chart('hour', '2026-12-12T07:32');
@@ -146,12 +176,12 @@ it('preserves the Sephirot while plotting different dates, methods and chart typ
     { chartType: 'month', time, calendar },
     { chartType: 'year', time, calendar },
   ];
-  const expected = ['Hod', 'Chesed', 'Binah', 'Kether', 'Geburah', 'Yesod', 'Netzach', 'Tiferet', 'Chokmah'];
+  const expected = ['Hod', 'Chesed', 'Binah', 'Kether', 'Geburah', 'Yesod', 'Netzach', 'Tipharet', 'Chokmah'];
   const juValues = new Set<number>();
   for (const input of inputs) {
     const result = calculateRotatingChart(input);
     juValues.add(result.structure.ju);
-    expect(palaces.map(({ sephirah }) => sephirah)).toEqual(expected);
+    expect(palaces.map(({ id }) => sefirotMapping.palaces[id])).toEqual(expected);
     const overlay = { ...result, chartType: input.chartType, layers: initialLayerSelection.hour };
     const html = renderToStaticMarkup(createElement(PalaceChart, { overlays: [overlay] }));
     const [board, details] = html.split('<aside');
@@ -192,6 +222,7 @@ it('superposes only the selected layers of each timeframe', () => {
   expect(board).not.toContain('palace-layer-heaven');
   expect(details).toContain('<h4>Hour</h4>');
   expect(details).toContain('<dt>Earth stem</dt>');
+  expect(details.indexOf('Sefirot convergence')).toBeGreaterThan(details.lastIndexOf('</dl>'));
   expect(details).not.toContain('Center stem on the Heaven plate');
 });
 

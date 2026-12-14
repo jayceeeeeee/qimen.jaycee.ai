@@ -318,6 +318,21 @@ dd { margin: .35rem 0 0; overflow-wrap: anywhere; }
 .palace-detail-wide { grid-column: 1 / -1; }
 .palace-chart-details { margin-top: .85rem; padding-top: .6rem; border-top: 1px solid #d5dacd; }
 .palace-chart-details h4 { margin: 0; font-size: .9rem; }
+.convergence-summary { margin: .2rem 0 .45rem; color: #536453; font-size: .76rem; }
+.sefira-row {
+  display: grid;
+  grid-template-columns: 4.5rem 1fr 2ch;
+  align-items: center;
+  gap: .45rem;
+  font-size: .8rem;
+  line-height: 1.65;
+  font-variant-numeric: tabular-nums;
+}
+.sefira-row > :last-child { text-align: right; }
+.sefira-track { background: #d9e2d4; border-radius: 1rem; height: .4rem; }
+.sefira-track > span { display: block; height: 100%; background: #79947a; border-radius: inherit; }
+.sefira-row[data-peak="true"] { font-weight: 700; color: #18523e; }
+.sefira-row[data-peak="true"] .sefira-track > span { background: #18523e; }
 
 @media (max-width: 42rem) {
   .chart-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }

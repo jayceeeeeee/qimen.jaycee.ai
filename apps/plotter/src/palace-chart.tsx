@@ -3,6 +3,8 @@ import type { ReactNode } from 'react';
 import type { EarthlyBranch } from '@jaycee/calendar';
 import { deities, doors, elementNames, heavenlyStemNames, palaces, southUpPalaceRows, stars } from '@jaycee/qimen-data';
 import type { PalaceId } from '@jaycee/qimen-data';
+import { sefirotMapping } from '@jaycee/qimen-data/sefirot';
+import { palaceConvergence, visibleSymbols } from './convergence';
 import { branchPalaces } from '@jaycee/qimen-engine';
 import type { PlateStem } from '@jaycee/qimen-engine';
 import type { ChartOverlay } from './chart-layers';
@@ -54,14 +56,23 @@ function BranchDetail({ id }: { readonly id: EarthlyBranch }) {
   return <><span lang="zh-Hant">{chinese}</span> {id[0].toUpperCase() + id.slice(1)} {animal}</>;
 }
 
-function visibleSymbols({ layers, earthPlate, heavenPlate, doorPlate, deityPlate }: ChartOverlay, id: PalaceId) {
-  return {
-    earthStem: layers.includes('earth') ? earthPlate[id] : undefined,
-    heavenStems: layers.includes('heaven') ? heavenPlate.palaces[id].heavenStems : undefined,
-    starIds: layers.includes('stars') ? heavenPlate.palaces[id].starIds : [],
-    doorId: layers.includes('doors') ? doorPlate.palaces[id] : null,
-    deityId: layers.includes('deities') ? deityPlate[id] : null,
-  };
+function PalaceConvergence({ palaceId, overlays }: { palaceId: PalaceId; overlays: readonly ChartOverlay[] }) {
+  const { rows, total, peak } = palaceConvergence(palaceId, overlays);
+  return (
+    <section className="palace-chart-details">
+      <h4>Sefirot convergence</h4>
+      <p className="convergence-summary">Palace + {total - 1} visible {total === 2 ? 'symbol' : 'symbols'}</p>
+      {rows.map(({ name, count }) => (
+        <div className="sefira-row" key={name} data-peak={count === peak}>
+          <span>{name}</span>
+          <span className="sefira-track" aria-hidden="true">
+            <span style={{ width: `${100 * count / total}%` }} />
+          </span>
+          <span>{count}</span>
+        </div>
+      ))}
+    </section>
+  );
 }
 
 function palaceDescription(overlay: ChartOverlay, id: PalaceId) {
@@ -254,9 +265,9 @@ export function PalaceChart({ overlays, headingAction }: {
             <div><dt>Luo Shu</dt><dd>{selected.luoShuNumber}</dd></div>
             <div><dt>Palace element</dt><dd>{elementNames[selected.element]}</dd></div>
             {selected.trigram && <div><dt>Trigram</dt><dd>{selected.pinyin}</dd></div>}
-            <div><dt>Sephirah</dt><dd>{selected.sephirah}</dd></div>
-            {overlays.length === 1 && !describeSources && <PalaceLayerDetails overlay={overlays[0]} palaceId={selectedId} />}
+            <div><dt>Sephirah</dt><dd>{sefirotMapping.palaces[selectedId]}</dd></div>
           </dl>
+          {overlays.length === 1 && !describeSources && <dl><PalaceLayerDetails overlay={overlays[0]} palaceId={selectedId} /></dl>}
           {describeSources && overlays.map((overlay) => {
             const id = overlay.chartType;
             if (!palaceDescription(overlay, selectedId)) return null;
@@ -267,6 +278,7 @@ export function PalaceChart({ overlays, headingAction }: {
               </section>
             );
           })}
+          <PalaceConvergence palaceId={selectedId} overlays={overlays} />
         </aside>
       </div>
     </section>
