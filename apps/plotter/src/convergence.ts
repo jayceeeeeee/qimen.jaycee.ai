@@ -17,8 +17,11 @@ export function palaceConvergence(palaceId: PalaceId, overlays: readonly ChartOv
   for (const overlay of overlays) {
     const { earthStem, heavenStems, starIds, doorId, deityId } = visibleSymbols(overlay, palaceId);
     if (earthStem) contributions.push(sefirotMapping.stems[earthStem]);
-    for (const stem of heavenStems ?? []) contributions.push(sefirotMapping.stems[stem]);
-    for (const star of starIds) contributions.push(sefirotMapping.stars[star]);
+    // The second stem and star are hosted from Center 5 for display only.
+    const mainStem = heavenStems?.[0];
+    const [mainStar] = starIds;
+    if (mainStem) contributions.push(sefirotMapping.stems[mainStem]);
+    if (mainStar) contributions.push(sefirotMapping.stars[mainStar]);
     if (doorId) contributions.push(sefirotMapping.doors[doorId]);
     if (deityId) contributions.push(sefirotMapping.deities[deityId]);
   }

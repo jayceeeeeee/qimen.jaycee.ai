@@ -34,11 +34,20 @@ it('counts the palace once across live and saved layers, ignoring hidden symbols
   expect(palaceConvergence('east', []).total).toBe(1);
 });
 
-it('counts hosted symbols only in the receiving palace and shows all ten gauges', () => {
+it('shows hosted symbols but excludes them from convergence and the gauge total', () => {
   const overlay = { ...chart('hour', '2026-12-12T07:32'), chartType: 'hour', layers: ['stars', 'heaven'] } as const;
-  expect(palaceConvergence(overlay.heavenPlate.centerHostPalaceId, [overlay]).total).toBe(5);
+  const host = overlay.heavenPlate.centerHostPalaceId;
+  const result = palaceConvergence(host, [overlay]);
+  expect(result.total).toBe(3);
+  const expected = [sefirotMapping.palaces[host], sefirotMapping.stems[overlay.earthPlate.southwest], sefirotMapping.stars['tian-rui']];
+  for (const { name, count } of result.rows) {
+    expect(count).toBe(expected.filter(value => value === name).length);
+  }
   expect(palaceConvergence('center', [overlay]).total).toBe(1);
-  const html = renderToStaticMarkup(createElement(PalaceChart, { overlays: [overlay] }));
+  expect(palaceConvergence('center', [{ ...overlay, layers: ['earth'] }]).total).toBe(2);
+  const html = renderToStaticMarkup(createElement(PalaceChart, { overlays: [overlay], selectedId: host }));
+  expect(html.match(/From Center 5/g)).toHaveLength(2);
+  expect(html).toContain('Palace + 2 symbols counted');
   expect(html.match(/class="sefira-row"/g)).toHaveLength(10);
 });
 
