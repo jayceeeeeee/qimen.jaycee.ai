@@ -36,11 +36,15 @@ it('renders French chart labels, compass points and accessible descriptions', ()
   expect(html).not.toMatch(/Heaven|Earth|North|South|West|Door|Deity|Settings|Pillars|Sign in/);
 });
 
-it('shows fixed palace details after convergence with the Ba Gua element labels', () => {
+it('keeps Qi Men details above the separate Sefirot panel for each palace', () => {
   const labels = ['Water', 'Yin Earth', 'Yang Wood', 'Yin Wood', 'Earth', 'Yang Metal', 'Yin Metal', 'Yang Earth', 'Fire'];
   for (const { id, luoShuNumber } of palaces) {
     const html = renderToStaticMarkup(createElement(PalaceChart, { overlays: [], selectedId: id }));
-    expect(html).toMatch(/Sefirot convergence.*<h4>Palace<\/h4>/s);
+    const [qiMen, convergence] = html.split('</aside></div></section>');
+    expect(qiMen).toContain('<h4>Palace</h4>');
+    expect(qiMen).not.toMatch(/Sephirah|Sefirot/);
+    expect(convergence).toContain('Sefirot convergence');
+    expect(convergence).toContain(`<dt>Sephirah</dt><dd>${sefirotMapping.palaces[id]}</dd>`);
     expect(html).toContain(`<dt>Element</dt><dd>${labels[luoShuNumber - 1]}</dd>`);
   }
 });
@@ -264,7 +268,7 @@ it('superposes only the selected layers of each timeframe', () => {
   expect(board).not.toContain('palace-layer-heaven');
   expect(details).toContain('<h4>Hour</h4>');
   expect(details).toContain('<dt>Earth stem</dt>');
-  expect(details.split('<dl>')[0]).toContain('<h4>Sefirot convergence</h4>');
+  expect(details.split('</aside>')[0]).not.toContain('Sefirot convergence');
   expect(details).not.toContain('Center stem on the Heaven plate');
 });
 

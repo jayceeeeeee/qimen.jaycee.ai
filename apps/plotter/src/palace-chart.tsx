@@ -60,12 +60,24 @@ function BranchDetail({ id }: { readonly id: EarthlyBranch }) {
   return <><span lang="zh-Hant">{chinese}</span> {id[0].toUpperCase() + id.slice(1)} {t(animal)}</>;
 }
 
-function PalaceConvergence({ palaceId, overlays }: { palaceId: PalaceId; overlays: readonly ChartOverlay[] }) {
+function PalaceConvergence({ id, palaceId, overlays }: {
+  readonly id: string;
+  readonly palaceId: PalaceId;
+  readonly overlays: readonly ChartOverlay[];
+}) {
+  const headingId = useId();
+  const palace = southUpPalaces.find((entry) => entry.id === palaceId)!;
   const { language, t } = useI18n();
   const { rows, total, peak } = palaceConvergence(palaceId, overlays);
   return (
-    <section className="palace-convergence">
-      <h4>{t('Sefirot convergence')}</h4>
+    <section className="palace-convergence" id={id} aria-labelledby={headingId} aria-live="polite">
+      <header className="convergence-heading">
+        <h2 id={headingId}>{t('Sefirot convergence')}</h2>
+        <dl>
+          <div><dt>{t('Palace')}</dt><dd>{palace.luoShuNumber} · {t(palace.englishName)}</dd></div>
+          <div><dt>{t('Sephirah')}</dt><dd>{sefirotMapping.palaces[palaceId]}</dd></div>
+        </dl>
+      </header>
       <p className="convergence-summary">{language === 'fr'
         ? `Palais + ${total - 1} ${total === 2 ? 'symbole compté' : 'symboles comptés'}`
         : `${t('Palace')} + ${total - 1} ${total === 2 ? 'symbol' : 'symbols'} counted`}</p>
@@ -223,79 +235,77 @@ export function PalaceChart({ overlays, headingAction, selectedId = 'center', on
   const { t } = useI18n();
   const headingId = useId();
   const detailsId = useId();
+  const convergenceId = useId();
   const selected = southUpPalaces.find(({ id }) => id === selectedId)!;
   const polarity = 'polarity' in selected ? selected.polarity : undefined;
   const describeSources = overlays.length > 1 || Boolean(overlays[0]?.source);
 
   return (
-    <section className="palace-chart" aria-labelledby={headingId}>
-      <header className="chart-heading">
-        <div className="chart-heading-title">
-          <h2 id={headingId}>{t('Nine palaces')}</h2>
-          <span lang="zh-Hant">九宮</span>
-        </div>
-        {headingAction}
-      </header>
-      <div className="chart-layout">
-        <div className="chart-board-column">
-          <div className="palace-board">
-            <div className="compass-label">{t('South')}</div>
-            <div className="palace-grid">
-              {southUpPalaces.map((palace) => {
-                const label = [`${t('Palace')} ${palace.luoShuNumber}, ${t(palace.englishName)}.`];
-                for (const overlay of overlays) {
-                  const description = palaceDescription(overlay, palace.id, t);
-                  if (description) label.push(describeSources ? `${overlay.source?.name ?? t(capitalize(overlay.chartType))}. ${description}` : description);
-                }
-                return (
-                  <button
-                    type="button"
-                    className="palace-tile"
-                    data-element={palace.element}
-                    data-palace={palace.id}
-                    key={palace.id}
-                    aria-label={label.join(' ')}
-                    aria-pressed={selectedId === palace.id}
-                    aria-controls={detailsId}
-                    onClick={() => onSelect?.(palace.id)}
-                  >
-                    <span className="palace-coordinate">
-                      <span>{t(palace.direction === 'center' ? 'Center' : palace.direction)} · <span lang="zh-Hant">{palace.chineseName}</span></span>
-                      <span>{palace.luoShuNumber}</span>
-                    </span>
-                    <PalaceSlots overlays={overlays} palaceId={palace.id} />
-                  </button>
-                );
-              })}
-            </div>
-            <div className="compass-label">{t('North')}</div>
+    <>
+      <section className="palace-chart" aria-labelledby={headingId}>
+        <header className="chart-heading">
+          <div className="chart-heading-title">
+            <h2 id={headingId}>{t('Nine palaces')}</h2>
+            <span lang="zh-Hant">九宮</span>
           </div>
+          {headingAction}
+        </header>
+        <div className="chart-layout">
+          <div className="compass-label">{t('South')}</div>
+          <div className="palace-grid">
+            {southUpPalaces.map((palace) => {
+              const label = [`${t('Palace')} ${palace.luoShuNumber}, ${t(palace.englishName)}.`];
+              for (const overlay of overlays) {
+                const description = palaceDescription(overlay, palace.id, t);
+                if (description) label.push(describeSources ? `${overlay.source?.name ?? t(capitalize(overlay.chartType))}. ${description}` : description);
+              }
+              return (
+                <button
+                  type="button"
+                  className="palace-tile"
+                  data-element={palace.element}
+                  data-palace={palace.id}
+                  key={palace.id}
+                  aria-label={label.join(' ')}
+                  aria-pressed={selectedId === palace.id}
+                  aria-controls={`${detailsId} ${convergenceId}`}
+                  onClick={() => onSelect?.(palace.id)}
+                >
+                  <span className="palace-coordinate">
+                    <span>{t(palace.direction === 'center' ? 'Center' : palace.direction)} · <span lang="zh-Hant">{palace.chineseName}</span></span>
+                    <span>{palace.luoShuNumber}</span>
+                  </span>
+                  <PalaceSlots overlays={overlays} palaceId={palace.id} />
+                </button>
+              );
+            })}
+          </div>
+          <div className="compass-label">{t('North')}</div>
+          <aside className="palace-details" key={selectedId} id={detailsId} tabIndex={0} aria-labelledby={detailsId + '-title'} aria-live="polite">
+            <h3 id={detailsId + '-title'}>{t(selected.englishName)} <span lang="zh-Hant">{selected.chineseName}</span></h3>
+            <section className="palace-chart-details">
+              <h4>{t('Palace')}</h4>
+              <dl>
+                <div><dt>Luo Shu</dt><dd>{selected.luoShuNumber}</dd></div>
+                <div><dt>{t('Element')}</dt><dd>{polarity === 'yin' ? 'Yin ' : polarity === 'yang' ? 'Yang ' : ''}{t(elementNames[selected.element])}</dd></div>
+                {selected.trigram && <div><dt>{t('Trigram')}</dt><dd>{selected.pinyin}</dd></div>}
+              </dl>
+            </section>
+            {overlays.length === 1 && !describeSources && <dl><PalaceLayerDetails overlay={overlays[0]} palaceId={selectedId} /></dl>}
+            {describeSources && overlays.map((overlay) => {
+              const id = overlay.chartType;
+              if (!palaceDescription(overlay, selectedId, t)) return null;
+              return (
+                <section className="palace-chart-details" key={overlay.source?.id ?? id}>
+                  <h4>{overlay.source ? `${overlay.source.marker} · ${overlay.source.name}` : t(capitalize(id))}</h4>
+                  <dl><PalaceLayerDetails overlay={overlay} palaceId={selectedId} /></dl>
+                </section>
+              );
+            })}
+          </aside>
         </div>
-        <aside className="palace-details" id={detailsId} aria-live="polite">
-          <h3>{t(selected.englishName)} <span lang="zh-Hant">{selected.chineseName}</span></h3>
-          <PalaceConvergence palaceId={selectedId} overlays={overlays} />
-          <section className="palace-chart-details">
-            <h4>{t('Palace')}</h4>
-            <dl>
-              <div><dt>Luo Shu</dt><dd>{selected.luoShuNumber}</dd></div>
-              <div><dt>{t('Element')}</dt><dd>{polarity === 'yin' ? 'Yin ' : polarity === 'yang' ? 'Yang ' : ''}{t(elementNames[selected.element])}</dd></div>
-              {selected.trigram && <div><dt>{t('Trigram')}</dt><dd>{selected.pinyin}</dd></div>}
-              <div><dt>{t('Sephirah')}</dt><dd>{sefirotMapping.palaces[selectedId]}</dd></div>
-            </dl>
-          </section>
-          {overlays.length === 1 && !describeSources && <dl><PalaceLayerDetails overlay={overlays[0]} palaceId={selectedId} /></dl>}
-          {describeSources && overlays.map((overlay) => {
-            const id = overlay.chartType;
-            if (!palaceDescription(overlay, selectedId, t)) return null;
-            return (
-              <section className="palace-chart-details" key={overlay.source?.id ?? id}>
-                <h4>{overlay.source ? `${overlay.source.marker} · ${overlay.source.name}` : t(capitalize(id))}</h4>
-                <dl><PalaceLayerDetails overlay={overlay} palaceId={selectedId} /></dl>
-              </section>
-            );
-          })}
-        </aside>
-      </div>
-    </section>
+      </section>
+      <PalaceConvergence id={convergenceId} palaceId={selectedId} overlays={overlays} />
+    </>
   );
 }
