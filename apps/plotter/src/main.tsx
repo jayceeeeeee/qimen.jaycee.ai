@@ -12,7 +12,8 @@ import { chartTypes } from './chart-scales';
 import { initialLayerSelection, LayerPicker } from './chart-layers';
 import { readLayerPreferences, writeLayerPreferences } from './layer-preferences';
 import type { ChartOverlay, LayerSelection, LayerSource, PalaceLayer } from './chart-layers';
-import { PalaceChart, type AnalysisMethod } from './palace-chart';
+import { PalaceChart } from './palace-chart';
+import { analysisMethods, methodIds, type AnalysisMethod } from './analysis-methods';
 import { SaveChartForm, SavedLayerControls, selectedSavedSources, useSavedCharts } from './saved-charts';
 import { timeZoneGroups } from './time-zone-options';
 import './style.css';
@@ -31,7 +32,7 @@ function CalendarPreview({ session, selectLanguage }: LanguageProps & { readonly
   const [preferences] = useState(() => readLayerPreferences(ownerId));
   const library = useSavedCharts(Boolean(ownerId), preferences.checked);
   const [selection, setSelection] = useState<LayerSelection>(preferences.selection);
-  const [analysisMethod, setAnalysisMethod] = useState<AnalysisMethod>();
+  const [selectedMethods, setSelectedMethods] = useState<AnalysisMethod[]>([]);
   const [palaceId, setPalaceId] = useState(preferences.palaceId);
   useEffect(() => {
     writeLayerPreferences(ownerId, selection, library.checked, palaceId);
@@ -168,19 +169,23 @@ function CalendarPreview({ session, selectLanguage }: LanguageProps & { readonly
       <details className="layer-picker panel-disclosure">
         <summary><h2>{t('Analysis method')}</h2></summary>
         <div className="layer-strip">
-          <div className="layer-group">
-            <label>
-              <input type="checkbox" checked={analysisMethod === 'deity-invocation'}
-                onChange={event => setAnalysisMethod(event.target.checked ? 'deity-invocation' : undefined)} />
-              {t('Deity invocation')}
-            </label>
+          <div className="layer-group" role="group" aria-label={t('Analysis method')}>
+            {methodIds.map(method => (
+              <label key={method}>
+                <input type="checkbox" checked={selectedMethods.includes(method)}
+                  onChange={() => setSelectedMethods(current => current.includes(method)
+                    ? current.filter(id => id !== method)
+                    : [...current, method])} />
+                {t(analysisMethods[method].label)}
+              </label>
+            ))}
           </div>
         </div>
       </details>
       {boardTime && (
         <PalaceChart
           selectedId={palaceId}
-          analysisMethod={analysisMethod}
+          selectedMethods={selectedMethods}
           onSelect={setPalaceId}
           overlays={displayed.map(({ overlay }) => overlay)}
           headingAction={ownerId && (

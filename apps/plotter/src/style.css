@@ -356,25 +356,54 @@ dd { margin: .35rem 0 0; overflow-wrap: anywhere; }
   font-variant-numeric: tabular-nums;
 }
 .sefira-count { text-align: right; }
-.sefira-row:has(.sefira-deity) { grid-template-columns: 6.5rem 1fr 3ch 11rem; }
-.sefira-deity {
-  justify-self: end;
-  padding: .1rem .55rem;
+.sefira-list[data-methods="1"] { --columns: 1; }
+.sefira-list[data-methods="2"] { --columns: 2; }
+.sefira-list[data-methods="3"] { --columns: 3; }
+.sefira-list[data-methods="4"] { --columns: 4; }
+.sefira-list:has(.sefira-tags) {
+  display: grid;
+  grid-template-columns: 6.5rem 1fr 3ch repeat(var(--columns), max-content);
+  gap: .15rem .45rem;
+}
+.sefira-list:has(.sefira-tags) .sefira-row,
+.sefira-tags, .sefira-headings {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+.sefira-tags, .sefira-headings {
+  grid-column: 4 / -1;
+  align-items: center;
+  justify-items: end;
+}
+.sefira-headings { font-size: .75rem; font-weight: 600; color: #4a6054; }
+.sefira-tag {
+  padding: .1rem .5rem;
   border-radius: 999px;
-  background: #eef2e9;
+  background: #e5ecdf;
   font-size: .8rem;
   line-height: 1.5;
 }
-.sefira-row[data-peak="true"] .sefira-deity { background: #18523e; color: white; }
-@media (max-width: 32rem) {
-  .sefira-row:has(.sefira-deity) {
-    grid-template-columns: 1fr auto;
-    row-gap: 0;
+.sefira-row[data-peak="true"] .sefira-tag:not(.missing) { background: #18523e; color: white; }
+.sefira-tag.missing {
+  background: transparent;
+  outline: 1px dashed #919d90;
+  outline-offset: -1px;
+  color: #59665d;
+  font-weight: 400;
+}
+@media (max-width: 52rem) {
+  .sefira-list:has(.sefira-tags) { grid-template-columns: 6.5rem 1fr 3ch; }
+  .sefira-headings { display: none; }
+  .sefira-tags {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: .25rem;
     margin-bottom: .35rem;
   }
-  .sefira-deity { grid-area: 1 / 2; }
-  .sefira-track { grid-area: 2 / 1 / 3 / -1; margin-right: 4ch; }
-  .sefira-count { grid-area: 2 / 2; }
+  .sefira-row:has(.sefira-tags) { row-gap: 0; }
 }
 .sefira-track { background: #d9e2d4; border-radius: 1rem; height: .4rem; }
 .sefira-track > span { display: block; height: 100%; background: #79947a; border-radius: inherit; }

@@ -258,15 +258,36 @@ it('offers five independent layer controls per chart and previews future layers'
 
 it('labels each Sefirot score with its deity only during invocation', () => {
   const plain = renderToStaticMarkup(createElement(PalaceChart, { overlays: [] }));
-  expect(plain).not.toContain('sefira-deity');
+  expect(plain).not.toContain('sefira-tag');
   const html = renderToStaticMarkup(createElement(PalaceChart, {
-    overlays: [], analysisMethod: 'deity-invocation',
+    overlays: [], selectedMethods: ['deity-invocation'],
   }));
-  const tags = html.split('class="sefira-deity">').slice(1);
+  const tags = html.split('class="sefira-tag">').slice(1);
   expect(tags.map(tag => tag.split('</span></span>')[0].replace('<span lang="zh-Hant">', ''))).toEqual([
     'Chief 直符', 'Nine Heaven 九天', 'Great Moon 太陰', 'Red Phoenix 朱雀', 'Grappling Hook 勾陳',
     'Six Harmony 六合', 'White Tiger 白虎', 'Nine Earth 九地', 'Black Tortoise 玄武', 'Surging Snake 騰蛇',
   ]);
+});
+
+it('keeps all ten scores and marks missing tags for each selected method', () => {
+  const html = renderToStaticMarkup(createElement(PalaceChart, {
+    overlays: [], selectedMethods: ['stars', 'stems', 'doors', 'deity-invocation'],
+  }));
+  const rows = html.split('class="sefira-row"').slice(1);
+  expect(rows).toHaveLength(10);
+  for (const row of rows) expect(row.match(/class="sefira-tag[ "]/g)).toHaveLength(4);
+  expect(html.match(/class="sefira-tag missing"/g)).toHaveLength(3);
+  expect(rows[4]).toContain('data-peak="true"');
+  expect(rows[4]).toMatch(/Geburah.*Grappling Hook.*No door.*Bird.*戊/);
+  expect(rows[9]).toMatch(/Malkuth.*Surging Snake.*No door.*No star.*己/);
+});
+
+it('shows only the checked methods even for a missing door', () => {
+  const html = renderToStaticMarkup(createElement(PalaceChart, { overlays: [], selectedMethods: ['doors'] }));
+  expect(html.match(/class="sefira-tag"/g)).toHaveLength(8);
+  expect(html.match(/No door/g)).toHaveLength(2);
+  expect(html).not.toContain('No star');
+  expect(html).toContain('Life <span lang="zh-Hant">生門');
 });
 
 it('superposes only the selected layers of each timeframe', () => {

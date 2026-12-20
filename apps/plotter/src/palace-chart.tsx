@@ -3,7 +3,8 @@ import { useId } from 'react';
 import type { ReactNode } from 'react';
 import type { EarthlyBranch } from '@jaycee/calendar';
 import { deities, doors, elementNames, heavenlyStemNames, palaces, southUpPalaceRows, stars } from '@jaycee/qimen-data';
-import type { DeityId, PalaceId } from '@jaycee/qimen-data';
+import type { PalaceId } from '@jaycee/qimen-data';
+import { analysisMethods, methodIds, type AnalysisMethod } from './analysis-methods';
 import { sefirotMapping } from '@jaycee/qimen-data/sefirot';
 import { palaceConvergence, visibleSymbols } from './convergence';
 import { branchPalaces } from '@jaycee/qimen-engine';
@@ -60,14 +61,8 @@ function BranchDetail({ id }: { readonly id: EarthlyBranch }) {
   return <><span lang="zh-Hant">{chinese}</span> {id[0].toUpperCase() + id.slice(1)} {t(animal)}</>;
 }
 
-export type AnalysisMethod = 'deity-invocation' | undefined;
-
-const deityBySephirah = new Map(
-  (Object.keys(sefirotMapping.deities) as DeityId[]).map(id => [sefirotMapping.deities[id], deities[id]]),
-);
-
-function PalaceConvergence({ id, palaceId, overlays, analysisMethod }: {
-  readonly analysisMethod?: AnalysisMethod;
+function PalaceConvergence({ id, palaceId, overlays, selectedMethods }: {
+  readonly selectedMethods: readonly AnalysisMethod[];
   readonly id: string;
   readonly palaceId: PalaceId;
   readonly overlays: readonly ChartOverlay[];
@@ -76,6 +71,7 @@ function PalaceConvergence({ id, palaceId, overlays, analysisMethod }: {
   const palace = southUpPalaces.find((entry) => entry.id === palaceId)!;
   const { language, t } = useI18n();
   const { rows, total, peak } = palaceConvergence(palaceId, overlays);
+  const methods = methodIds.filter(id => selectedMethods.includes(id));
   return (
     <section className="palace-convergence" id={id} aria-labelledby={headingId} aria-live="polite">
       <header className="convergence-heading">
@@ -88,23 +84,37 @@ function PalaceConvergence({ id, palaceId, overlays, analysisMethod }: {
       <p className="convergence-summary">{language === 'fr'
         ? `Palais + ${total - 1} ${total === 2 ? 'symbole compté' : 'symboles comptés'}`
         : `${t('Palace')} + ${total - 1} ${total === 2 ? 'symbol' : 'symbols'} counted`}</p>
-      {rows.map(({ name, count }, index) => {
-        const deity = analysisMethod === 'deity-invocation' && deityBySephirah.get(name);
-        return (
+      <div className="sefira-list" data-methods={methods.length}>
+        {methods.length > 0 && (
+          <div className="sefira-headings">
+            {methods.map(id => <span key={id}>{t(analysisMethods[id].label)}</span>)}
+          </div>
+        )}
+        {rows.map(({ name, count }, index) => (
           <div className="sefira-row" key={name} data-peak={count === peak}>
             <span>{index + 1}. {name}</span>
             <span className="sefira-track" aria-hidden="true">
               <span style={{ width: `${100 * count / total}%` }} />
             </span>
             <span className="sefira-count">{count}</span>
-            {deity && (
-              <span className="sefira-deity">
-                {t(deity.englishName)} <span lang="zh-Hant">{deity.chineseName}</span>
-              </span>
+            {methods.length > 0 && (
+              <div className="sefira-tags">
+                {methods.map(id => {
+                  const method = analysisMethods[id];
+                  const tag = method.tags.get(name);
+                  return tag ? (
+                    <span key={id} title={t(method.label)} className="sefira-tag">
+                      {'englishName' in tag ? t(tag.englishName) : tag.pinyin} <span lang="zh-Hant">{tag.chineseName}</span>
+                    </span>
+                  ) : (
+                    <span key={id} className="sefira-tag missing">{t(method.missing)}</span>
+                  );
+                })}
+              </div>
             )}
           </div>
-        );
-      })}
+        ))}
+      </div>
     </section>
   );
 }
@@ -241,8 +251,8 @@ function PalaceLayerDetails({ overlay, palaceId }: { readonly overlay: ChartOver
   );
 }
 
-export function PalaceChart({ overlays, headingAction, selectedId = 'center', onSelect, analysisMethod }: {
-  readonly analysisMethod?: AnalysisMethod;
+export function PalaceChart({ overlays, headingAction, selectedId = 'center', onSelect, selectedMethods = [] }: {
+  readonly selectedMethods?: readonly AnalysisMethod[];
   readonly selectedId?: PalaceId;
   readonly onSelect?: (id: PalaceId) => void;
   readonly overlays: readonly ChartOverlay[];
@@ -321,7 +331,7 @@ export function PalaceChart({ overlays, headingAction, selectedId = 'center', on
           </aside>
         </div>
       </section>
-      <PalaceConvergence id={convergenceId} palaceId={selectedId} overlays={overlays} analysisMethod={analysisMethod} />
+      <PalaceConvergence id={convergenceId} palaceId={selectedId} overlays={overlays} selectedMethods={selectedMethods} />
     </div>
   );
 }
