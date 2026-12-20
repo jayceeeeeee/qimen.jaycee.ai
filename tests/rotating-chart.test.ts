@@ -36,11 +36,13 @@ it('renders French chart labels, compass points and accessible descriptions', ()
   expect(html).not.toMatch(/Heaven|Earth|North|South|West|Door|Deity|Settings|Pillars|Sign in/);
 });
 
-it('keeps Qi Men details above the separate Sefirot panel for each palace', () => {
+it('groups Qi Men details and Sefirot in one chart for each palace', () => {
   const labels = ['Water', 'Yin Earth', 'Yang Wood', 'Yin Wood', 'Earth', 'Yang Metal', 'Yin Metal', 'Yang Earth', 'Fire'];
   for (const { id, luoShuNumber } of palaces) {
     const html = renderToStaticMarkup(createElement(PalaceChart, { overlays: [], selectedId: id }));
     const [qiMen, convergence] = html.split('</aside></div></section>');
+    expect(qiMen).toContain('<div class="palace-chart"><section');
+    expect(convergence).toMatch(/^<section class="palace-convergence"/);
     expect(qiMen).toContain('<h4>Palace</h4>');
     expect(qiMen).not.toMatch(/Sephirah|Sefirot/);
     expect(convergence).toContain('Sefirot convergence');

@@ -241,8 +241,8 @@ export function PalaceChart({ overlays, headingAction, selectedId = 'center', on
   const describeSources = overlays.length > 1 || Boolean(overlays[0]?.source);
 
   return (
-    <>
-      <section className="palace-chart" aria-labelledby={headingId}>
+    <div className="palace-chart">
+      <section aria-labelledby={headingId}>
         <header className="chart-heading">
           <div className="chart-heading-title">
             <h2 id={headingId}>{t('Nine palaces')}</h2>
@@ -306,6 +306,6 @@ export function PalaceChart({ overlays, headingAction, selectedId = 'center', on
         </div>
       </section>
       <PalaceConvergence id={convergenceId} palaceId={selectedId} overlays={overlays} />
-    </>
+    </div>
   );
 }
