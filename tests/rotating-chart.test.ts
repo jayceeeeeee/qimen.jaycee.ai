@@ -256,6 +256,19 @@ it('offers five independent layer controls per chart and previews future layers'
   expect(html).toMatch(/<input type="checkbox" disabled=""\/>Seven Star Path/u);
 });
 
+it('labels each Sefirot score with its deity only during invocation', () => {
+  const plain = renderToStaticMarkup(createElement(PalaceChart, { overlays: [] }));
+  expect(plain).not.toContain('sefira-deity');
+  const html = renderToStaticMarkup(createElement(PalaceChart, {
+    overlays: [], analysisMethod: 'deity-invocation',
+  }));
+  const tags = html.split('class="sefira-deity">').slice(1);
+  expect(tags.map(tag => tag.split('</span></span>')[0].replace('<span lang="zh-Hant">', ''))).toEqual([
+    'Chief 直符', 'Nine Heaven 九天', 'Great Moon 太陰', 'Red Phoenix 朱雀', 'Grappling Hook 勾陳',
+    'Six Harmony 六合', 'White Tiger 白虎', 'Nine Earth 九地', 'Black Tortoise 玄武', 'Surging Snake 騰蛇',
+  ]);
+});
+
 it('superposes only the selected layers of each timeframe', () => {
   const date = '2026-12-12T07:32';
   const html = renderToStaticMarkup(createElement(PalaceChart, { overlays: [

@@ -12,7 +12,7 @@ import { chartTypes } from './chart-scales';
 import { initialLayerSelection, LayerPicker } from './chart-layers';
 import { readLayerPreferences, writeLayerPreferences } from './layer-preferences';
 import type { ChartOverlay, LayerSelection, LayerSource, PalaceLayer } from './chart-layers';
-import { PalaceChart } from './palace-chart';
+import { PalaceChart, type AnalysisMethod } from './palace-chart';
 import { SaveChartForm, SavedLayerControls, selectedSavedSources, useSavedCharts } from './saved-charts';
 import { timeZoneGroups } from './time-zone-options';
 import './style.css';
@@ -31,6 +31,7 @@ function CalendarPreview({ session, selectLanguage }: LanguageProps & { readonly
   const [preferences] = useState(() => readLayerPreferences(ownerId));
   const library = useSavedCharts(Boolean(ownerId), preferences.checked);
   const [selection, setSelection] = useState<LayerSelection>(preferences.selection);
+  const [analysisMethod, setAnalysisMethod] = useState<AnalysisMethod>();
   const [palaceId, setPalaceId] = useState(preferences.palaceId);
   useEffect(() => {
     writeLayerPreferences(ownerId, selection, library.checked, palaceId);
@@ -164,9 +165,22 @@ function CalendarPreview({ session, selectLanguage }: LanguageProps & { readonly
       </section>
       <LayerPicker selection={selection} onChange={changeLayer} onDisplay={displayDefaultLayers}
         saved={ownerId ? <SavedLayerControls library={library} /> : undefined} />
+      <details className="layer-picker panel-disclosure">
+        <summary><h2>{t('Analysis method')}</h2></summary>
+        <div className="layer-strip">
+          <div className="layer-group">
+            <label>
+              <input type="checkbox" checked={analysisMethod === 'deity-invocation'}
+                onChange={event => setAnalysisMethod(event.target.checked ? 'deity-invocation' : undefined)} />
+              {t('Deity invocation')}
+            </label>
+          </div>
+        </div>
+      </details>
       {boardTime && (
         <PalaceChart
           selectedId={palaceId}
+          analysisMethod={analysisMethod}
           onSelect={setPalaceId}
           overlays={displayed.map(({ overlay }) => overlay)}
           headingAction={ownerId && (

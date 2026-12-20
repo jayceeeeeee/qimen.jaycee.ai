@@ -70,6 +70,8 @@ const french: Record<string, string> = {
   'Dog': 'Chien',
   'Pig': 'Cochon',
   'Fractal layers': 'Couches fractales',
+  'Analysis method': 'Méthode d’analyse',
+  'Deity invocation': 'Invocation de divinité',
   'Display all': 'Tout afficher',
   'Display nothing': 'Tout masquer',
   'Earth Stem': 'Tronc de la Terre',
