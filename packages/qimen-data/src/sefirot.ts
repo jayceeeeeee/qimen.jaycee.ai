@@ -1,4 +1,5 @@
 import type { DeityId, DoorId, heavenlyStemNames, PalaceId, StarId } from './index';
+export * from './sefirot-interpretations';
 
 // Data Dao Sefirot.md
 export const sefirot = [

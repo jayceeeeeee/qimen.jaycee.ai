@@ -6,6 +6,7 @@ import { resolveCivilTime } from '@jaycee/calendar';
 import type { CivilTimeInput } from '@jaycee/calendar';
 import { calculateRotatingChart } from '@jaycee/qimen-engine';
 import type { ChartType } from '@jaycee/qimen-engine';
+import { interpretationKeys, interpretationLabels, type Interpretation } from '@jaycee/qimen-data/sefirot';
 import { Account, useAccountSession } from './account';
 import { ChartInfos } from './chart-infos';
 import { chartTypes } from './chart-scales';
@@ -26,17 +27,46 @@ function currentTimeInZone(timeZone: string) {
 
 type LanguageProps = { readonly selectLanguage: (language: Language) => void };
 
+function AnalysisOptions<Key extends string>({ title, options, label, selected, onChange }: {
+  title: string;
+  options: readonly Key[];
+  label: (key: Key) => string;
+  selected: readonly Key[];
+  onChange: (selection: Key[]) => void;
+}) {
+  return (
+    <>
+      <h3 className="layer-subheading">{title}</h3>
+      <div className="layer-strip">
+        <div className="layer-group" role="group" aria-label={title}>
+          {options.map(key => (
+            <label key={key}>
+              <input type="checkbox" checked={selected.includes(key)}
+                onChange={event => {
+                  const checked = event.target.checked;
+                  onChange(options.filter(id => id === key ? checked : selected.includes(id)));
+                }} />
+              {label(key)}
+            </label>
+          ))}
+        </div>
+      </div>
+    </>
+  );
+}
+
 function CalendarPreview({ session, selectLanguage }: LanguageProps & { readonly session: ReturnType<typeof useAccountSession> }) {
   const { language, t } = useI18n();
   const ownerId = session?.user.id;
   const [preferences] = useState(() => readLayerPreferences(ownerId));
   const library = useSavedCharts(Boolean(ownerId), preferences.checked);
   const [selection, setSelection] = useState<LayerSelection>(preferences.selection);
-  const [selectedMethods, setSelectedMethods] = useState<AnalysisMethod[]>([]);
+  const [selectedMethods, setSelectedMethods] = useState<AnalysisMethod[]>(preferences.display.methods);
+  const [interpretations, setInterpretations] = useState<Interpretation[]>(preferences.display.interpretations);
   const [palaceId, setPalaceId] = useState(preferences.palaceId);
   useEffect(() => {
-    writeLayerPreferences(ownerId, selection, library.checked, palaceId);
-  }, [ownerId, selection, library.checked, palaceId]);
+    writeLayerPreferences(ownerId, selection, library.checked, palaceId, { methods: selectedMethods, interpretations });
+  }, [ownerId, selection, library.checked, palaceId, selectedMethods, interpretations]);
   const [initialTime] = useState(() => currentTimeInZone(Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'));
   const [submittedTime, submitChart] = useState<CivilTimeInput>({
     instant: initialTime.instant, timeZone: initialTime.timeZone,
@@ -168,24 +198,16 @@ function CalendarPreview({ session, selectLanguage }: LanguageProps & { readonly
         saved={ownerId ? <SavedLayerControls library={library} /> : undefined} />
       <details className="layer-picker panel-disclosure">
         <summary><h2>{t('Analysis method')}</h2></summary>
-        <div className="layer-strip">
-          <div className="layer-group" role="group" aria-label={t('Analysis method')}>
-            {methodIds.map(method => (
-              <label key={method}>
-                <input type="checkbox" checked={selectedMethods.includes(method)}
-                  onChange={() => setSelectedMethods(current => current.includes(method)
-                    ? current.filter(id => id !== method)
-                    : [...current, method])} />
-                {t(analysisMethods[method].label)}
-              </label>
-            ))}
-          </div>
-        </div>
+        <AnalysisOptions title={t('Qi Men tags')} options={methodIds} label={id => t(analysisMethods[id].label)}
+          selected={selectedMethods} onChange={setSelectedMethods} />
+        <AnalysisOptions title={t('Jaycee interpretations')} options={interpretationKeys}
+          label={id => t(interpretationLabels[id])} selected={interpretations} onChange={setInterpretations} />
       </details>
       {boardTime && (
         <PalaceChart
           selectedId={palaceId}
           selectedMethods={selectedMethods}
+          selectedInterpretations={interpretations}
           onSelect={setPalaceId}
           overlays={displayed.map(({ overlay }) => overlay)}
           headingAction={ownerId && (

@@ -348,7 +348,7 @@ dd { margin: .35rem 0 0; overflow-wrap: anywhere; }
 .convergence-summary { margin: .5rem 0 1rem; color: #536453; font-size: .85rem; }
 .sefira-row {
   display: grid;
-  grid-template-columns: 6.5rem 1fr 3ch;
+  grid-template-columns: 9.5rem 1fr 3ch;
   align-items: center;
   gap: .45rem;
   font-size: .9rem;
@@ -356,13 +356,37 @@ dd { margin: .35rem 0 0; overflow-wrap: anywhere; }
   font-variant-numeric: tabular-nums;
 }
 .sefira-count { text-align: right; }
+.palace-convergence bdi, .palace-details bdi {
+  margin-inline-end: .25rem;
+  font: 1.12rem/1.35 "Times New Roman", serif;
+  color: #536453;
+}
+.sefira-row:has(.sefira-notes) { row-gap: .2rem; margin-block: .35rem; }
+.sefira-notes {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem 1rem;
+  margin: 0;
+  padding: .18rem .65rem;
+  border-left: 2px solid #c7d2bd;
+  font-size: .82rem;
+  font-weight: 400;
+  line-height: 1.5;
+  color: #526055;
+}
+.sefira-notes > div { max-width: 100%; }
+.sefira-notes dt, .sefira-notes dd { display: inline; }
+.sefira-notes dt { font-size: .75rem; color: #5b6b5d; }
+.sefira-notes dd { margin-left: .4rem; color: #293d32; }
+.sefira-row[data-peak="true"] .sefira-notes { border-color: #537958; background: #eaf0e5; }
 .sefira-list[data-methods="1"] { --columns: 1; }
 .sefira-list[data-methods="2"] { --columns: 2; }
 .sefira-list[data-methods="3"] { --columns: 3; }
 .sefira-list[data-methods="4"] { --columns: 4; }
 .sefira-list:has(.sefira-tags) {
   display: grid;
-  grid-template-columns: 6.5rem 1fr 3ch repeat(var(--columns), max-content);
+  grid-template-columns: 9.5rem 1fr 3ch repeat(var(--columns), max-content);
   gap: .15rem .45rem;
 }
 .sefira-list:has(.sefira-tags) .sefira-row,
@@ -392,8 +416,8 @@ dd { margin: .35rem 0 0; overflow-wrap: anywhere; }
   color: #59665d;
   font-weight: 400;
 }
-@media (max-width: 52rem) {
-  .sefira-list:has(.sefira-tags) { grid-template-columns: 6.5rem 1fr 3ch; }
+@media (max-width: 56rem) {
+  .sefira-list:has(.sefira-tags) { grid-template-columns: 9.5rem 1fr 3ch; }
   .sefira-headings { display: none; }
   .sefira-tags {
     grid-column: 1 / -1;

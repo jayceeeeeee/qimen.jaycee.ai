@@ -5,7 +5,7 @@ import { resolveCivilTime, sexagenaryPillar, solarTermsForYear } from '@jaycee/c
 import { palaces, southUpPalaceRows } from '@jaycee/qimen-data';
 import { branchPalaces, calculateChartMarkers, calculatePeriodLuckPlate, calculateRotatingChart } from '@jaycee/qimen-engine';
 import type { ChartType, RotatingChartInput } from '@jaycee/qimen-engine';
-import { sefirotMapping } from '@jaycee/qimen-data/sefirot';
+import { hebrewNames, interpretationKeys, sefirotMapping } from '@jaycee/qimen-data/sefirot';
 import { palaceConvergence } from '../apps/plotter/src/convergence';
 import { PalaceChart } from '../apps/plotter/src/palace-chart';
 import { ChartInfos } from '../apps/plotter/src/chart-infos';
@@ -44,9 +44,12 @@ it('groups Qi Men details and Sefirot in one chart for each palace', () => {
     expect(qiMen).toContain('<div class="palace-chart"><section');
     expect(convergence).toMatch(/^<section class="palace-convergence"/);
     expect(qiMen).toContain('<h4>Palace</h4>');
-    expect(qiMen).not.toMatch(/Sephirah|Sefirot/);
+    expect(qiMen).not.toContain('Sefirot convergence');
     expect(convergence).toContain('Sefirot convergence');
-    expect(convergence).toContain(`<dt>Sephirah</dt><dd>${sefirotMapping.palaces[id]}</dd>`);
+    const name = sefirotMapping.palaces[id];
+    const sephirah = `<dt>Sephirah</dt><dd>${name} <bdi lang="he" dir="rtl">${hebrewNames[name]}</bdi></dd>`;
+    expect(qiMen.split('<aside')[1]).toContain(sephirah);
+    expect(convergence).toContain(sephirah);
     expect(html).toContain(`<dt>Element</dt><dd>${labels[luoShuNumber - 1]}</dd>`);
   }
 });
@@ -235,7 +238,7 @@ it('preserves the Sephirot while plotting different dates, methods and chart typ
     const [board, details] = html.split('<aside');
     expect(html).not.toMatch(/Period Luck|元星/u);
     expect(board).not.toContain('Geburah');
-    expect(details).toContain('<dt>Sephirah</dt><dd>Geburah</dd>');
+    expect(details).toContain('<dt>Sephirah</dt><dd>Geburah <bdi lang="he" dir="rtl">גְּבוּרָה</bdi></dd>');
     expect(result.periodLuckPlate.center).toBe(result.structure.ju);
   }
   expect(juValues.size).toBeGreaterThan(1);
@@ -254,6 +257,53 @@ it('offers five independent layer controls per chart and previews future layers'
   expect(html.match(/<input type="checkbox" aria-label="(?:Hour|Day|Month|Year) [^"]*"/g)).toHaveLength(20);
   expect(html.match(/checked=""/g)).toHaveLength(5);
   expect(html).toMatch(/<input type="checkbox" disabled=""\/>Seven Star Path/u);
+});
+
+it('shows Jaycee interpretations alongside Qi Men tags without changing the scores', () => {
+  const render = (fields: typeof interpretationKeys) => renderToStaticMarkup(createElement(PalaceChart, {
+    overlays: [], selectedMethods: ['doors'], selectedInterpretations: fields,
+  }));
+  const html = render(interpretationKeys);
+  const rows = html.split('class="sefira-row"').slice(1);
+  expect(rows).toHaveLength(10);
+  expect(rows[0]).toContain('כֶּתֶר');
+  expect(rows[0]).toContain('Everything');
+  expect(rows[0]).toContain('What problem has been identified?');
+  expect(rows[0]).toContain('<dt>Feng Shui</dt><dd lang="en">Identity</dd>');
+  expect(rows[4]).toContain('No door');
+  expect(rows[4]).toContain('Dao ☯️');
+  expect(rows[8]).toContain('Music, Live, Study, Live Diffusion');
+  expect(rows[9]).toContain('מַלְכוּת');
+  expect(rows[9]).toContain('Something');
+  expect(rows[9]).toContain('Earth 🌍');
+  expect(rows[9]).toContain('Physical body / Feet');
+  expect(rows[9]).toContain('<dd lang="en">Entire square</dd>');
+  expect(rows[9]).toContain('Creation &amp; Material achievement');
+  expect(rows[9]).toContain('What has actually been accomplished?');
+  expect(rows[9]).toContain('Voice, Country, The Creator, Videos');
+  const plain = render([]);
+  expect(plain).not.toContain('sefira-notes');
+  expect(html.match(/class="sefira-count">\d+/g)).toEqual(plain.match(/class="sefira-count">\d+/g));
+});
+
+it('renders all seven interpretations in French for the ten Sefirot', () => {
+  const html = renderToStaticMarkup(createElement(LanguageContext.Provider, { value: 'fr' },
+    createElement(PalaceChart, { overlays: [], selectedInterpretations: interpretationKeys }),
+  ));
+  expect(html.match(/<dd lang="fr">/g)).toHaveLength(70);
+  expect(html).not.toMatch(/Ba Zhai|Fu Wei|Wu Gui|Grounding|Everything|Source Code|Something/);
+  expect(html).toContain('Ancrage BaZi');
+  expect(html).toContain('☴ Vent 🌬️');
+  expect(html).toContain('Dao ☯️');
+  expect(html).toContain('Conquérir le monde');
+  expect(html).toContain('Code source, menu principal, conquête, inspiration');
+  expect(html).toContain('Corps physique / Pieds');
+  expect(html).toContain('Création &amp; Réalisation matérielle');
+  expect(html).toContain('Qu&#x27;est-ce qui a été concrètement réalisé ?');
+  const fengShui = [...html.matchAll(/<dt>Feng Shui<\/dt><dd lang="fr">([^<]+)<\/dd>/g)];
+  expect(fengShui.map(match => match[1])).toEqual([
+    'Identité', 'Esprit', 'Création', 'Aventure', 'Centre', 'Santé', 'Épreuves', 'Charme', 'Connexion', 'Carré entier',
+  ]);
 });
 
 it('labels each Sefirot score with its deity only during invocation', () => {

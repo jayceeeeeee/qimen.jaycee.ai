@@ -5,7 +5,9 @@ import type { EarthlyBranch } from '@jaycee/calendar';
 import { deities, doors, elementNames, heavenlyStemNames, palaces, southUpPalaceRows, stars } from '@jaycee/qimen-data';
 import type { PalaceId } from '@jaycee/qimen-data';
 import { analysisMethods, methodIds, type AnalysisMethod } from './analysis-methods';
-import { sefirotMapping } from '@jaycee/qimen-data/sefirot';
+import {
+  hebrewNames, interpretationLabels, interpretations, sefirotMapping, type Interpretation, type Sephirah,
+} from '@jaycee/qimen-data/sefirot';
 import { palaceConvergence, visibleSymbols } from './convergence';
 import { branchPalaces } from '@jaycee/qimen-engine';
 import type { PlateStem } from '@jaycee/qimen-engine';
@@ -61,7 +63,33 @@ function BranchDetail({ id }: { readonly id: EarthlyBranch }) {
   return <><span lang="zh-Hant">{chinese}</span> {id[0].toUpperCase() + id.slice(1)} {t(animal)}</>;
 }
 
-function PalaceConvergence({ id, palaceId, overlays, selectedMethods }: {
+function HebrewName({ name }: { name: Sephirah }) {
+  return <bdi lang="he" dir="rtl">{hebrewNames[name]}</bdi>;
+}
+
+function PalaceSephirah({ palaceId }: { palaceId: PalaceId }) {
+  const { t } = useI18n();
+  const name = sefirotMapping.palaces[palaceId];
+  return <div><dt>{t('Sephirah')}</dt><dd>{name} <HebrewName name={name} /></dd></div>;
+}
+
+function SefiraInterpretations({ name, fields }: { name: Sephirah; fields: readonly Interpretation[] }) {
+  const { t, language } = useI18n();
+  const values = interpretations[name];
+  return (
+    <dl className="sefira-notes">
+      {fields.map(field => (
+        <div key={field}>
+          <dt>{t(interpretationLabels[field])}</dt>
+          <dd lang={language}>{values[field][language]}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function PalaceConvergence({ id, palaceId, overlays, selectedMethods, selectedInterpretations }: {
+  readonly selectedInterpretations: readonly Interpretation[];
   readonly selectedMethods: readonly AnalysisMethod[];
   readonly id: string;
   readonly palaceId: PalaceId;
@@ -78,7 +106,7 @@ function PalaceConvergence({ id, palaceId, overlays, selectedMethods }: {
         <h2 id={headingId}>{t('Sefirot convergence')}</h2>
         <dl>
           <div><dt>{t('Palace')}</dt><dd>{palace.luoShuNumber} · {t(palace.englishName)}</dd></div>
-          <div><dt>{t('Sephirah')}</dt><dd>{sefirotMapping.palaces[palaceId]}</dd></div>
+          <PalaceSephirah palaceId={palaceId} />
         </dl>
       </header>
       <p className="convergence-summary">{language === 'fr'
@@ -92,7 +120,7 @@ function PalaceConvergence({ id, palaceId, overlays, selectedMethods }: {
         )}
         {rows.map(({ name, count }, index) => (
           <div className="sefira-row" key={name} data-peak={count === peak}>
-            <span>{index + 1}. {name}</span>
+            <span>{index + 1}. {name} <HebrewName name={name} /></span>
             <span className="sefira-track" aria-hidden="true">
               <span style={{ width: `${100 * count / total}%` }} />
             </span>
@@ -111,6 +139,9 @@ function PalaceConvergence({ id, palaceId, overlays, selectedMethods }: {
                   );
                 })}
               </div>
+            )}
+            {selectedInterpretations.length > 0 && (
+              <SefiraInterpretations name={name} fields={selectedInterpretations} />
             )}
           </div>
         ))}
@@ -251,7 +282,10 @@ function PalaceLayerDetails({ overlay, palaceId }: { readonly overlay: ChartOver
   );
 }
 
-export function PalaceChart({ overlays, headingAction, selectedId = 'center', onSelect, selectedMethods = [] }: {
+export function PalaceChart({
+  overlays, headingAction, selectedId = 'center', onSelect, selectedMethods = [], selectedInterpretations = ['energy'],
+}: {
+  readonly selectedInterpretations?: readonly Interpretation[];
   readonly selectedMethods?: readonly AnalysisMethod[];
   readonly selectedId?: PalaceId;
   readonly onSelect?: (id: PalaceId) => void;
@@ -315,6 +349,7 @@ export function PalaceChart({ overlays, headingAction, selectedId = 'center', on
                 <div><dt>Luo Shu</dt><dd>{selected.luoShuNumber}</dd></div>
                 <div><dt>{t('Element')}</dt><dd>{polarity === 'yin' ? 'Yin ' : polarity === 'yang' ? 'Yang ' : ''}{t(elementNames[selected.element])}</dd></div>
                 {selected.trigram && <div><dt>{t('Trigram')}</dt><dd>{selected.pinyin}</dd></div>}
+                <PalaceSephirah palaceId={selectedId} />
               </dl>
             </section>
             {overlays.length === 1 && !describeSources && <dl><PalaceLayerDetails overlay={overlays[0]} palaceId={selectedId} /></dl>}
@@ -331,7 +366,8 @@ export function PalaceChart({ overlays, headingAction, selectedId = 'center', on
           </aside>
         </div>
       </section>
-      <PalaceConvergence id={convergenceId} palaceId={selectedId} overlays={overlays} selectedMethods={selectedMethods} />
+      <PalaceConvergence id={convergenceId} palaceId={selectedId} overlays={overlays}
+        selectedMethods={selectedMethods} selectedInterpretations={selectedInterpretations} />
     </div>
   );
 }
